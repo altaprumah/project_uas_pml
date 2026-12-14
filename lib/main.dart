@@ -1,73 +1,30 @@
+// ============================================================================
+// OWNER: Althaf
+// Titik masuk aplikasi. Untuk sekarang hanya menampilkan UI Daftar Akun.
+// Belum ada fungsi/login/database.
+// ============================================================================
+
 import 'package:flutter/material.dart';
 
+import 'daftar_akun_screen.dart';
+
 void main() {
-  runApp(const MyApp());
+  runApp(const SplitBillApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SplitBillApp extends StatelessWidget {
+  const SplitBillApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Daftar Akun',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D5B)),
+        scaffoldBackgroundColor: const Color(0xFFF6FAF8),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-
-    return Scaffold(
-      appBar: AppBar(
-
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-
-        title: Text(widget.title),
-      ),
-      body: Center(
-
-        child: Column(
-
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+      home: const DaftarAkunScreen(),
     );
   }
 }
