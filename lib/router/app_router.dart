@@ -8,8 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../daftar_akun_screen.dart';
+import '../data/bill_repository.dart';
 import '../login_screen.dart';
-import '../models/bill_summary.dart';
+import '../models/bill.dart';
 import '../pembagian_page.dart';
 import '../profile_page.dart';
 import '../screens/detail_bill_screen.dart';
@@ -75,8 +76,7 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-/// Pembungkus sementara untuk HomePopulatedScreen: menyuplai data dummy dan
-/// callback navigasi. Ganti isi `_bills` dengan data dari backend nanti.
+/// Pembungkus HomePopulatedScreen yang terhubung ke BillRepository (local-first).
 class _HomeRoute extends StatefulWidget {
   const _HomeRoute();
 
@@ -85,17 +85,47 @@ class _HomeRoute extends StatefulWidget {
 }
 
 class _HomeRouteState extends State<_HomeRoute> {
-  final List<BillSummary> _bills = [
-    const BillSummary(id: '1', title: 'Makan Malam', dateLabel: 'Hari ini'),
-    const BillSummary(id: '2', title: 'Kopi Pagi', dateLabel: 'Kemarin'),
-  ];
+  final BillRepository _repo = BillRepository.instance;
+  List<Bill> _bills = const [];
+  bool _isOnline = BillRepository.instance.isOnline.value;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.revision.addListener(_loadBills);
+    _repo.isOnline.addListener(_handleOnlineChanged);
+    _loadBills();
+  }
+
+  @override
+  void dispose() {
+    _repo.revision.removeListener(_loadBills);
+    _repo.isOnline.removeListener(_handleOnlineChanged);
+    super.dispose();
+  }
+
+  void _handleOnlineChanged() {
+    if (!mounted) return;
+    setState(() => _isOnline = _repo.isOnline.value);
+  }
+
+  Future<void> _loadBills() async {
+    final bills = await _repo.listBills();
+    if (!mounted) return;
+    setState(() => _bills = bills);
+  }
+
+  Future<void> _deleteBill(String id) async {
+    await _repo.deleteBill(id);
+  }
 
   @override
   Widget build(BuildContext context) {
     return HomePopulatedScreen(
-      bills: _bills,
+      bills: _bills.map((bill) => bill.toSummary()).toList(),
+      isOnline: _isOnline,
       onAddBill: () => context.push(AppRoutes.billDetailOf('baru')),
-      onDeleteBill: (bill) => setState(() => _bills.remove(bill)),
+      onDeleteBill: (bill) => _deleteBill(bill.id),
       onBillTap: (bill) => context.push(AppRoutes.billDetailOf(bill.id)),
       onProfileTap: () => context.push(AppRoutes.profile),
     );
