@@ -1,0 +1,735 @@
+import 'package:flutter/material.dart';
+
+import '../models/bill_models.dart';
+
+class DetailBillScreen extends StatefulWidget {
+  const DetailBillScreen({super.key});
+
+  @override
+  State<DetailBillScreen> createState() => _DetailBillScreenState();
+}
+
+class _DetailBillScreenState extends State<DetailBillScreen> {
+  static const Color _primaryGreen = Color(0xFF2E7D5B);
+  static const Color _appBarTopGreen = Color(0xFF256448);
+  static const Color _mintSurface = Color(0xFFB8F0D4);
+  static const Color _darkMintText = Color(0xFF002115);
+  static const Color _bodyBackground = Color(0xFFFAFDF8);
+  static const Color _bannerBackground = Color(0xFFE7EBE6);
+  static const Color _bannerText = Color(0xFF454C47);
+  static const Color _textPrimary = Color(0xFF141816);
+  static const Color _textSecondary = Color(0xFF4D544F);
+  static const Color _deleteRed = Color(0xFFB3261E);
+
+  final String _billTitle = 'Makan Malam';
+  final bool _isOffline = true;
+
+  late final List<String> _participants = [
+    'Althaf',
+    'Alvin',
+    'Andre',
+    'Dimas',
+  ];
+
+  late final List<ExpenseItem> _expenses = [
+    const ExpenseItem(
+      id: '1',
+      title: 'Nasi Goreng',
+      paidBy: 'Althaf',
+      amount: 120000,
+    ),
+    const ExpenseItem(
+      id: '2',
+      title: 'Es Teh',
+      paidBy: 'Alvin',
+      amount: 40000,
+    ),
+  ];
+
+  int get _totalAmount => _expenses.fold(0, (sum, item) => sum + item.amount);
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _removeParticipant(String name) {
+    setState(() {
+      _participants.remove(name);
+    });
+  }
+
+  void _removeExpense(String id) {
+    setState(() {
+      _expenses.removeWhere((item) => item.id == id);
+    });
+  }
+
+  Future<void> _showAddParticipantDialog() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Tambah Peserta'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              hintText: 'Nama peserta',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: _primaryGreen),
+              onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+              child: const Text('Tambah'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+
+    if (name == null || name.isEmpty) return;
+    if (_participants.contains(name)) {
+      _showSnackBar('$name sudah ada di daftar peserta.');
+      return;
+    }
+
+    setState(() {
+      _participants.add(name);
+    });
+  }
+
+  Future<void> _showAddExpenseDialog() async {
+    final titleController = TextEditingController();
+    final amountController = TextEditingController();
+    String selectedPayer =
+        _participants.isNotEmpty ? _participants.first : 'Saya';
+
+    final newItem = await showDialog<ExpenseItem>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Tambah Pengeluaran'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Nama pengeluaran',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: amountController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Nominal (Rp)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (_participants.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedPayer,
+                      decoration: const InputDecoration(
+                        labelText: 'Dibayar oleh',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _participants
+                          .map(
+                            (p) => DropdownMenuItem(value: p, child: Text(p)),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => selectedPayer = value);
+                        }
+                      },
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: _primaryGreen),
+                  onPressed: () {
+                    final title = titleController.text.trim();
+                    final rawAmount = amountController.text.replaceAll(
+                      RegExp(r'[^0-9]'),
+                      '',
+                    );
+                    final amount = int.tryParse(rawAmount) ?? 0;
+                    if (title.isEmpty || amount <= 0) return;
+                    Navigator.of(context).pop(
+                      ExpenseItem(
+                        id: DateTime.now().microsecondsSinceEpoch.toString(),
+                        title: title,
+                        paidBy: selectedPayer,
+                        amount: amount,
+                      ),
+                    );
+                  },
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    titleController.dispose();
+    amountController.dispose();
+
+    if (newItem == null) return;
+    setState(() {
+      _expenses.add(newItem);
+    });
+  }
+
+  void _showSplitSummarySheet() {
+    final count = _participants.length;
+    final perPerson = count > 0 ? _totalAmount ~/ count : 0;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Ringkasan Pembagian',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: _textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                count > 0
+                    ? 'Total ${formatRupiah(_totalAmount)} dibagi $count orang = ${formatRupiah(perPerson)}/orang'
+                    : 'Tambahkan peserta terlebih dahulu untuk membagi tagihan.',
+                style: const TextStyle(color: _textSecondary, fontSize: 14),
+              ),
+              if (count > 0) ...[
+                const SizedBox(height: 16),
+                ..._participants.map((person) {
+                  final paid = _expenses
+                      .where((e) => e.paidBy == person)
+                      .fold(0, (sum, e) => sum + e.amount);
+                  final balance = paid - perPerson;
+                  final statusText = balance > 0
+                      ? 'Menerima ${formatRupiah(balance)}'
+                      : balance < 0
+                          ? 'Bayar ${formatRupiah(balance.abs())}'
+                          : 'Lunas';
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          person,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            color: _textPrimary,
+                          ),
+                        ),
+                        Text(
+                          statusText,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: balance < 0 ? _deleteRed : _primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bodyBackground,
+      appBar: _buildAppBar(),
+      body: Column(
+        children: [
+          if (_isOffline) _buildOfflineBanner(),
+          Expanded(
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 88),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSummaryCard(),
+                      const SizedBox(height: 22),
+                      _buildParticipantsHeader(),
+                      const SizedBox(height: 14),
+                      _buildParticipantsChips(),
+                      const SizedBox(height: 22),
+                      _buildExpensesHeader(),
+                      const SizedBox(height: 12),
+                      _buildExpensesList(),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 14,
+                  child: _buildAddExpenseFab(),
+                ),
+              ],
+            ),
+          ),
+          _buildBottomButton(),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: _primaryGreen,
+      foregroundColor: Colors.white,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_appBarTopGreen, _primaryGreen],
+          ),
+        ),
+      ),
+      leading: IconButton(
+        onPressed: () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            _showSnackBar('Kembali ke daftar bill.');
+          }
+        },
+        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+        tooltip: 'Kembali',
+      ),
+      titleSpacing: 4,
+      title: Text(
+        _billTitle,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
+      actions: [
+        IconButton(
+          onPressed: () => _showSnackBar('Tautan bill disalin untuk dibagikan.'),
+          icon: const Icon(Icons.share_outlined, size: 22),
+          tooltip: 'Bagikan',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOfflineBanner() {
+    return Container(
+      width: double.infinity,
+      color: _bannerBackground,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: const Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 16,
+            color: _bannerText,
+          ),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Kamu sedang offline. Perubahan disimpan di perangkat.',
+              style: TextStyle(
+                fontSize: 12,
+                color: _bannerText,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: _mintSurface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Total pengeluaran',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: _darkMintText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            formatRupiah(_totalAmount),
+            style: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              color: _textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Dibagi ${_participants.length} orang',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: _darkMintText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildParticipantsHeader() {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Peserta (${_participants.length})',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: _textPrimary,
+            ),
+          ),
+        ),
+        InkWell(
+          onTap: () => _showSnackBar('Tautan undangan teman berhasil disalin.'),
+          borderRadius: BorderRadius.circular(8),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.link_rounded, size: 16, color: _primaryGreen),
+                SizedBox(width: 4),
+                Text(
+                  'Undang teman',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _primaryGreen,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        InkWell(
+          onTap: _showAddParticipantDialog,
+          borderRadius: BorderRadius.circular(8),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Text(
+              'Tambah',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _primaryGreen,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildParticipantsChips() {
+    if (_participants.isEmpty) {
+      return const Text(
+        'Belum ada peserta.',
+        style: TextStyle(color: _textSecondary, fontSize: 14),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: _participants.map((name) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFE6ECE7), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 16,
+                color: _primaryGreen,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: _textPrimary,
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _removeParticipant(name),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: Color(0xFF5D6660),
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildExpensesHeader() {
+    return Text(
+      'Pengeluaran (${_expenses.length})',
+      style: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        color: _textPrimary,
+      ),
+    );
+  }
+
+  Widget _buildExpensesList() {
+    if (_expenses.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          'Belum ada pengeluaran. Tekan + Pengeluaran untuk menambahkan.',
+          style: TextStyle(color: _textSecondary, fontSize: 14),
+        ),
+      );
+    }
+
+    return Column(
+      children: _expenses.map((item) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE7EDE8), width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: _mintSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.shopping_cart_outlined,
+                    size: 20,
+                    color: _darkMintText,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: _textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Dibayar oleh ${item.paidBy}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: _textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  formatRupiah(item.amount),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                InkWell(
+                  onTap: () => _removeExpense(item.id),
+                  borderRadius: BorderRadius.circular(16),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 19,
+                      color: _deleteRed,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildAddExpenseFab() {
+    return Material(
+      color: _primaryGreen,
+      elevation: 4,
+      shadowColor: Colors.black.withValues(alpha: 0.28),
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        onTap: _showAddExpenseDialog,
+        borderRadius: BorderRadius.circular(28),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add_rounded, size: 20, color: Colors.white),
+              SizedBox(width: 8),
+              Text(
+                'Pengeluaran',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomButton() {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _primaryGreen,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: _showSplitSummarySheet,
+            child: const Text(
+              'Lihat Pembagian',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
