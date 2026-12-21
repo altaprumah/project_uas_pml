@@ -1,3 +1,4 @@
+// OWNER: Althaf
 // ============================================================================
 // Jembatan Firebase Auth -> kontrak `services/auth_service.dart`.
 //
@@ -22,6 +23,7 @@ class FirebaseAuthService extends AuthService {
   final LocalAuthService _lokal = LocalAuthService();
 
   bool _pernahSiap = false;
+  Future<void>? _siapBerjalan;
   bool _pakaiFirebase = false;
   AuthUser? _currentUser;
   StreamSubscription<fa.User?>? _langganan;
@@ -35,7 +37,17 @@ class FirebaseAuthService extends AuthService {
   @override
   Future<void> siap() async {
     if (_pernahSiap) return;
-    _pernahSiap = true;
+    // Satu inisialisasi untuk semua pemanggil: yang datang saat proses masih
+    // berjalan menunggu future yang sama, bukan langsung lolos.
+    final berjalan = _siapBerjalan ??= _siapSekali();
+    await berjalan;
+    if (identical(_siapBerjalan, berjalan)) {
+      _siapBerjalan = null;
+      _pernahSiap = true;
+    }
+  }
+
+  Future<void> _siapSekali() async {
 
     try {
       await Firebase.initializeApp(

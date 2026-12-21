@@ -1,3 +1,4 @@
+// OWNER: Andre
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -129,14 +130,14 @@ class ShareService {
 
     buffer.writeln('Saldo tiap orang:');
     if (saldoList.isEmpty) {
-      buffer.writeln('• Belum ada peserta.');
+      buffer.writeln('â€¢ Belum ada peserta.');
     } else {
       for (final item in saldoList) {
         final saldoStr = item.saldo > 0
             ? '+${formatRupiah(item.saldo)}'
             : formatRupiah(item.saldo);
         buffer.writeln(
-          '• ${item.nama}: $saldoStr (Keluar ${formatRupiah(item.dibayar)}, Tanggung ${formatRupiah(item.tanggungan)})',
+          'â€¢ ${item.nama}: $saldoStr (Keluar ${formatRupiah(item.dibayar)}, Tanggung ${formatRupiah(item.tanggungan)})',
         );
       }
     }
@@ -144,12 +145,12 @@ class ShareService {
 
     buffer.writeln('Siapa transfer ke siapa:');
     if (transferList.isEmpty) {
-      buffer.write('• Tidak ada transfer yang diperlukan.');
+      buffer.write('â€¢ Tidak ada transfer yang diperlukan.');
     } else {
       for (var i = 0; i < transferList.length; i++) {
         final trf = transferList[i];
         final baris =
-            '• ${trf.dari} → ${trf.ke}: ${formatRupiah(trf.jumlah)}';
+            'â€¢ ${trf.dari} â†’ ${trf.ke}: ${formatRupiah(trf.jumlah)}';
         if (i < transferList.length - 1) {
           buffer.writeln(baris);
         } else {

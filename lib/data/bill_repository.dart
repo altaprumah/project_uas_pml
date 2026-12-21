@@ -1,3 +1,4 @@
+// OWNER: Dimas
 import 'package:flutter/foundation.dart';
 
 import '../models/bill.dart';

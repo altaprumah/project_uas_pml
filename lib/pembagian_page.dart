@@ -1,3 +1,4 @@
+// OWNER: Dimas
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -142,7 +143,7 @@ class _PembagianPageState extends State<PembagianPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Total ${formatRupiah(_totalAmount)} • $_jumlahPengeluaran pengeluaran',
+                          'Total ${formatRupiah(_totalAmount)} â€¢ $_jumlahPengeluaran pengeluaran',
                           style: const TextStyle(
                             fontSize: 12.5,
                             color: textGrey,
@@ -195,7 +196,7 @@ class _PembagianPageState extends State<PembagianPage> {
                 _buildSaldoCard(
                   name: _saldoList[i].nama,
                   detail:
-                      'Keluar ${formatRupiah(_saldoList[i].dibayar)} • Tanggung ${formatRupiah(_saldoList[i].tanggungan)}',
+                      'Keluar ${formatRupiah(_saldoList[i].dibayar)} â€¢ Tanggung ${formatRupiah(_saldoList[i].tanggungan)}',
                   amount: formatRupiah(_saldoList[i].saldo),
                   isPositive: _saldoList[i].saldo >= 0,
                   circleColor: _saldoList[i].saldo >= 0
@@ -230,7 +231,7 @@ class _PembagianPageState extends State<PembagianPage> {
               for (var i = 0; i < _transferList.length; i++) ...[
                 if (i > 0) const SizedBox(height: 10),
                 _buildTransferCard(
-                  route: '${_transferList[i].dari} → ${_transferList[i].ke}',
+                  route: '${_transferList[i].dari} â†’ ${_transferList[i].ke}',
                   amount: formatRupiah(_transferList[i].jumlah),
                   circleColor: lightGreenCircle,
                 ),

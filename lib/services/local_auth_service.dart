@@ -1,3 +1,4 @@
+// OWNER: Althaf
 // ============================================================================
 // Implementasi autentikasi lokal (tanpa server) - dipakai sampai backend
 // Firebase Auth tersedia. Akun + sesi disimpan di sqflite (file DB terpisah:
@@ -39,6 +40,7 @@ class LocalAuthService extends AuthService {
 
   AuthUser? _currentUser;
   bool _pernahSiap = false;
+  Future<void>? _siapBerjalan;
 
   @override
   AuthUser? get currentUser => _currentUser;
@@ -46,7 +48,17 @@ class LocalAuthService extends AuthService {
   @override
   Future<void> siap() async {
     if (_pernahSiap) return;
-    _pernahSiap = true;
+    // Satu inisialisasi untuk semua pemanggil: yang datang saat proses masih
+    // berjalan menunggu future yang sama, bukan langsung lolos.
+    final berjalan = _siapBerjalan ??= _siapSekali();
+    await berjalan;
+    if (identical(_siapBerjalan, berjalan)) {
+      _siapBerjalan = null;
+      _pernahSiap = true;
+    }
+  }
+
+  Future<void> _siapSekali() async {
 
     if (!paksaMemori) {
       try {

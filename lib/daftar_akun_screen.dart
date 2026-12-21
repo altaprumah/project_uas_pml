@@ -80,80 +80,111 @@ class _DaftarAkunScreenState extends State<DaftarAkunScreen> {
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Bidang(
-                label: 'Nama',
-                controller: _nama,
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? 'Nama tidak boleh kosong' : null,
-              ),
-              const SizedBox(height: 16),
-              _Bidang(
-                label: 'Email',
-                controller: _email,
-                tipeKeyboard: TextInputType.emailAddress,
-                validator: (v) {
-                  final teks = (v ?? '').trim();
-                  if (teks.isEmpty) return 'Email tidak boleh kosong';
-                  if (!teks.contains('@')) return 'Format email tidak valid';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              _Bidang(
-                label: 'Password',
-                controller: _password,
-                sandi: true,
-                validator: (v) {
-                  final teks = v ?? '';
-                  if (teks.isEmpty) return 'Password tidak boleh kosong';
-                  if (teks.length < 6) return 'Password minimal 6 karakter';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              _Bidang(
-                label: 'Konfirmasi password',
-                controller: _konfirmasi,
-                sandi: true,
-                validator: (v) => (v ?? '') != _password.text
-                    ? 'Konfirmasi password tidak cocok'
-                    : null,
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _memproses ? null : _daftar,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _hijau,
-                  minimumSize: const Size.fromHeight(46),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 32,
+                ),
+                child: IntrinsicHeight(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Bidang(
+                          label: 'Nama',
+                          controller: _nama,
+                          validator: (v) => (v ?? '').trim().isEmpty
+                              ? 'Nama tidak boleh kosong'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _Bidang(
+                          label: 'Email',
+                          controller: _email,
+                          tipeKeyboard: TextInputType.emailAddress,
+                          validator: (v) {
+                            final teks = (v ?? '').trim();
+                            if (teks.isEmpty) {
+                              return 'Email tidak boleh kosong';
+                            }
+                            if (!teks.contains('@')) {
+                              return 'Format email tidak valid';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _Bidang(
+                          label: 'Password',
+                          controller: _password,
+                          sandi: true,
+                          validator: (v) {
+                            final teks = v ?? '';
+                            if (teks.isEmpty) {
+                              return 'Password tidak boleh kosong';
+                            }
+                            if (teks.length < 6) {
+                              return 'Password minimal 6 karakter';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _Bidang(
+                          label: 'Konfirmasi password',
+                          controller: _konfirmasi,
+                          sandi: true,
+                          validator: (v) => (v ?? '') != _password.text
+                              ? 'Konfirmasi password tidak cocok'
+                              : null,
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: _memproses ? null : _daftar,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _hijau,
+                            minimumSize: const Size.fromHeight(46),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: _memproses
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Daftar',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 8),
+                        const _BarisMasuk(),
+                      ],
+                    ),
                   ),
                 ),
-                child: _memproses
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text(
-                        'Daftar',
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
               ),
-              const Spacer(),
-              const _BarisMasuk(),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
-}class _Bidang extends StatelessWidget {
+}
+
+class _Bidang extends StatelessWidget {
   const _Bidang({
     required this.label,
     required this.controller,
@@ -182,8 +213,8 @@ class _DaftarAkunScreenState extends State<DaftarAkunScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        SizedBox(
-          height: 46,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
           child: TextFormField(
             controller: controller,
             obscureText: sandi,

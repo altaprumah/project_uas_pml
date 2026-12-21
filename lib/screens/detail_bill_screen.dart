@@ -1,3 +1,4 @@
+﻿// OWNER: Lilis
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -158,37 +159,10 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
   }
 
   Future<void> _showAddParticipantDialog() async {
-    final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Tambah Peserta'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              hintText: 'Nama peserta',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: _primaryGreen),
-              onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-              child: const Text('Tambah'),
-            ),
-          ],
-        );
-      },
+      builder: (context) => const _TambahPesertaDialog(),
     );
-    controller.dispose();
 
     if (name == null || name.isEmpty) return;
     if (_participants.contains(name)) {
@@ -203,103 +177,13 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
   }
 
   Future<void> _showAddExpenseDialog({ExpenseItem? existing}) async {
-    final titleController = TextEditingController(text: existing?.title ?? '');
-    final amountController = TextEditingController(
-      text: existing != null ? existing.amount.toString() : '',
-    );
-    String selectedPayer = existing != null &&
-            (_participants.isEmpty || _participants.contains(existing.paidBy))
-        ? existing.paidBy
-        : (_participants.isNotEmpty ? _participants.first : 'Saya');
-
     final newItem = await showDialog<ExpenseItem>(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                existing == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama pengeluaran',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Nominal (Rp)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (_participants.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedPayer,
-                      decoration: const InputDecoration(
-                        labelText: 'Dibayar oleh',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: _participants
-                          .map(
-                            (p) => DropdownMenuItem(value: p, child: Text(p)),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() => selectedPayer = value);
-                        }
-                      },
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Batal'),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: _primaryGreen),
-                  onPressed: () {
-                    final title = titleController.text.trim();
-                    final rawAmount = amountController.text.replaceAll(
-                      RegExp(r'[^0-9]'),
-                      '',
-                    );
-                    final amount = int.tryParse(rawAmount) ?? 0;
-                    if (title.isEmpty || amount <= 0) return;
-                    Navigator.of(context).pop(
-                      ExpenseItem(
-                        id: existing?.id ??
-                            DateTime.now().microsecondsSinceEpoch.toString(),
-                        title: title,
-                        paidBy: selectedPayer,
-                        amount: amount,
-                      ),
-                    );
-                  },
-                  child: const Text('Simpan'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (context) => _PengeluaranDialog(
+        existing: existing,
+        peserta: _participants,
+      ),
     );
-
-    titleController.dispose();
-    amountController.dispose();
 
     if (newItem == null) return;
     setState(() {
@@ -861,6 +745,174 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Dialog tambah peserta. Punya controller sendiri supaya tidak di-dispose
+// saat animasi tutup dialog masih berjalan (penyebab crash saat Batal).
+class _TambahPesertaDialog extends StatefulWidget {
+  const _TambahPesertaDialog();
+
+  @override
+  State<_TambahPesertaDialog> createState() => _TambahPesertaDialogState();
+}
+
+class _TambahPesertaDialogState extends State<_TambahPesertaDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Tambah Peserta'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          hintText: 'Nama peserta',
+          border: OutlineInputBorder(),
+        ),
+        onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Color(0xFF2E7D5B),
+          ),
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: const Text('Tambah'),
+        ),
+      ],
+    );
+  }
+}
+
+// Dialog tambah/edit pengeluaran. Controller dimiliki state dialog ini supaya
+// umurnya sama dengan route dialog (aman saat Batal / tombol back).
+class _PengeluaranDialog extends StatefulWidget {
+  const _PengeluaranDialog({
+    required this.existing,
+    required this.peserta,
+  });
+
+  final ExpenseItem? existing;
+  final List<String> peserta;
+
+  @override
+  State<_PengeluaranDialog> createState() => _PengeluaranDialogState();
+}
+
+class _PengeluaranDialogState extends State<_PengeluaranDialog> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _amountController;
+  late String _selectedPayer;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _titleController = TextEditingController(text: existing?.title ?? '');
+    _amountController = TextEditingController(
+      text: existing != null ? existing.amount.toString() : '',
+    );
+    _selectedPayer = existing != null &&
+            (widget.peserta.isEmpty || widget.peserta.contains(existing.paidBy))
+        ? existing.paidBy
+        : (widget.peserta.isNotEmpty ? widget.peserta.first : 'Saya');
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _simpan() {
+    final title = _titleController.text.trim();
+    final rawAmount = _amountController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final amount = int.tryParse(rawAmount) ?? 0;
+    if (title.isEmpty || amount <= 0) return;
+    Navigator.of(context).pop(
+      ExpenseItem(
+        id: widget.existing?.id ??
+            DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        paidBy: _selectedPayer,
+        amount: amount,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.existing == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _titleController,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Nama pengeluaran',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _amountController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Nominal (Rp)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (widget.peserta.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedPayer,
+              decoration: const InputDecoration(
+                labelText: 'Dibayar oleh',
+                border: OutlineInputBorder(),
+              ),
+              items: widget.peserta
+                  .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedPayer = value);
+              },
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Color(0xFF2E7D5B),
+          ),
+          onPressed: _simpan,
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }
