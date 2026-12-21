@@ -1,8 +1,8 @@
 // OWNER: Alvin
-// Layar login yang sudah terhubung ke Firebase Auth (Email & Password).
+// Layar login - UI Firebase Auth, disambungkan lewat kontrak `authService`
+// (lihat services/auth.dart). Kalau Firebase belum bisa diinisialisasi,
+// `authService` otomatis memakai penyimpanan lokal.
 
-import 'package:flutter/material.dart';
-import 'auth_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _sembunyi = true;
-  bool _memproses = false;
+  bool _loading = false;
 
   @override
   void initState() {
@@ -56,23 +56,36 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
-  Future<void> _masuk() async {
-    if (!_formKey.currentState!.validate()) return;
-
+  /// Jalankan satu aksi auth dengan indikator loading + penanganan error.
+  Future<void> _jalankan(
+    Future<void> Function() aksi, {
+    String? pesanSukses,
+    VoidCallback? setelahSukses,
+  }) async {
+    if (_loading) return;
     setState(() => _loading = true);
     try {
-      await AuthService.instance.masuk(
-        email: _email.text,
-        password: _password.text,
-      );
+      await aksi();
       if (!mounted) return;
-      _info('Login berhasil!');
-      widget.onLoginBerhasil?.call();
-    } catch (e) {
-      _info(AuthService.pesanError(e));
+      if (pesanSukses != null) _info(pesanSukses);
+      setelahSukses?.call();
+    } on AuthException catch (e) {
+      _info(e.pesan);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _masuk() async {
+    if (!_formKey.currentState!.validate()) return;
+    await _jalankan(
+      () => authService.masuk(email: _email.text, password: _password.text),
+      pesanSukses: 'Login berhasil!',
+      setelahSukses: () {
+        widget.onLoginBerhasil?.call();
+        if (mounted) context.go(AppRoutes.home);
+      },
+    );
   }
 
   Future<void> _lupaPassword() async {
@@ -81,27 +94,18 @@ class _LoginScreenState extends State<LoginScreen> {
       _info('Isi email yang valid dulu di kolom Email.');
       return;
     }
-
-    setState(() => _loading = true);
-    try {
-      await AuthService.instance.kirimResetPassword(email);
-      _info('Tautan reset password sudah dikirim ke $email');
-    } catch (e) {
-      _info(AuthService.pesanError(e));
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    await _jalankan(
+      () => authService.resetPassword(email),
+      pesanSukses: 'Tautan reset password sudah dikirim ke $email',
+    );
   }
 
-  Future<void> _masukGoogle() => _aksiAuth(() async {
-    await authService.masukDenganGoogle();
-    if (!mounted) return;
-    context.go(AppRoutes.home);
-  });
-
-  Future<void> _lupaPassword() => _aksiAuth(
-    () => authService.resetPassword(_email.text.trim()),
-    pesanSukses: 'Tautan reset password dikirim ke email kamu.',
+  Future<void> _masukGoogle() => _jalankan(
+    () => authService.masukDenganGoogle(),
+    setelahSukses: () {
+      widget.onLoginBerhasil?.call();
+      if (mounted) context.go(AppRoutes.home);
+    },
   );
 
   @override
@@ -233,11 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Tombol Google (bonus Tahap 6)
+                  // Tombol Google
                   OutlinedButton.icon(
-                    onPressed: _loading
-                        ? null
-                        : () => _info('Login Google segera hadir.'),
+                    onPressed: _loading ? null : _masukGoogle,
                     icon: const Icon(Icons.g_mobiledata, size: 30),
                     label: const Text('Lanjutkan dengan Google'),
                     style: OutlinedButton.styleFrom(

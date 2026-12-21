@@ -42,6 +42,8 @@ final GoRouter appRouter = GoRouter(
   refreshListenable: authService,
   redirect: (context, state) {
     final sudahMasuk = authService.sudahMasuk;
+    // Sambungkan identitas login ke repository: bill disimpan atas nama uid ini.
+    BillRepository.instance.setOwnerUid(authService.currentUser?.uid);
     final diRoutePublik = _routePublik.contains(state.matchedLocation);
     if (!sudahMasuk && !diRoutePublik) return AppRoutes.login;
     if (sudahMasuk && diRoutePublik) return AppRoutes.home;
@@ -50,7 +52,10 @@ final GoRouter appRouter = GoRouter(
   routes: [
     GoRoute(
       path: AppRoutes.login,
-      builder: (context, state) => const LoginScreen(),
+      builder: (context, state) => LoginScreen(
+        onLoginBerhasil: () => context.go(AppRoutes.home),
+        onDaftar: () => context.go(AppRoutes.daftarAkun),
+      ),
     ),
     GoRoute(
       path: AppRoutes.daftarAkun,
@@ -67,7 +72,8 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.billPembagian,
-      builder: (context, state) => const PembagianPage(),
+      builder: (context, state) =>
+          PembagianPage(billId: state.pathParameters['id'] ?? ''),
     ),
     GoRoute(
       path: AppRoutes.profile,
@@ -110,13 +116,23 @@ class _HomeRouteState extends State<_HomeRoute> {
   }
 
   Future<void> _loadBills() async {
-    final bills = await _repo.listBills();
-    if (!mounted) return;
-    setState(() => _bills = bills);
+    try {
+      final bills = await _repo.listBills();
+      if (!mounted) return;
+      setState(() => _bills = bills);
+    } catch (e) {
+      // Database lokal belum tersedia (mis. flutter test / platform tanpa
+      // sqflite): biarkan daftar kosong daripada UI crash.
+      debugPrint('Gagal memuat bill lokal: $e');
+    }
   }
 
   Future<void> _deleteBill(String id) async {
-    await _repo.deleteBill(id);
+    try {
+      await _repo.deleteBill(id);
+    } catch (e) {
+      debugPrint('Gagal menghapus bill lokal: $e');
+    }
   }
 
   @override

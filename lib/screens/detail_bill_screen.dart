@@ -100,7 +100,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
       peserta: _participants,
       pengeluaran: _expenses,
     );
-    final tautan = _shareService.buildTautanPublik(widget.billId);
+    final tautan = _shareService.buildTautanPublik(_effectiveBillId);
     final teks = _shareService.buildRingkasanTeks(
       judulBill: _billTitle,
       total: _totalAmount,
@@ -110,6 +110,26 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
       tautan: tautan,
     );
     await _shareService.bagikanTeks(teks, judul: _billTitle);
+  }
+
+  /// Salin teks undangan (ringkasan bill saat ini) ke clipboard.
+  /// Tautan publik belum ada sampai backend share online tersedia.
+  Future<void> _undangTeman() async {
+    final hasil = _shareService.hitungPembagian(
+      peserta: _participants,
+      pengeluaran: _expenses,
+    );
+    final teks = _shareService.buildRingkasanTeks(
+      judulBill: _billTitle,
+      total: _totalAmount,
+      jumlahPengeluaran: _expenses.length,
+      saldoList: hasil.saldo,
+      transferList: hasil.transfer,
+      tautan: null,
+    );
+    await _shareService.salinKeClipboard(teks);
+    if (!mounted) return;
+    _showSnackBar('Ringkasan bill disalin untuk diundang. Tautan publik belum tersedia.');
   }
 
   void _showSnackBar(String message) {
@@ -569,7 +589,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
           ),
         ),
         InkWell(
-          onTap: () => _showSnackBar('Tautan undangan teman berhasil disalin.'),
+          onTap: _undangTeman,
           borderRadius: BorderRadius.circular(8),
           child: const Padding(
             padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),

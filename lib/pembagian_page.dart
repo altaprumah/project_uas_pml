@@ -1,49 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/bill_repository.dart';
+import 'models/bill_models.dart';
 import 'router/app_router.dart';
 import 'services/share_service.dart';
 
-class PembagianPage extends StatelessWidget {
+class PembagianPage extends StatefulWidget {
+  /// Id bill yang ditampilkan; datang dari route `/bill/:id/pembagian`.
   final String billId;
-  final String billTitle;
-  final int totalAmount;
-  final int jumlahPengeluaran;
-  final List<SaldoPeserta> saldoList;
-  final List<InstruksiTransfer> transferList;
-  final ShareService shareService;
 
-  const PembagianPage({
-    super.key,
-    this.billId = 'makan-malam',
-    this.billTitle = 'Makan Malam',
-    this.totalAmount = 160000,
-    this.jumlahPengeluaran = 2,
-    this.saldoList = _defaultSaldo,
-    this.transferList = _defaultTransfer,
-    this.shareService = const ShareService(),
-  });
+  const PembagianPage({super.key, this.billId = ''});
 
-  static const List<SaldoPeserta> _defaultSaldo = [
-    SaldoPeserta(nama: 'Althaf', dibayar: 120000, tanggungan: 40000),
-    SaldoPeserta(nama: 'Alvin', dibayar: 40000, tanggungan: 40000),
-    SaldoPeserta(nama: 'Andre', dibayar: 0, tanggungan: 40000),
-    SaldoPeserta(nama: 'Dimas', dibayar: 0, tanggungan: 40000),
-  ];
+  @override
+  State<PembagianPage> createState() => _PembagianPageState();
+}
 
-  static const List<InstruksiTransfer> _defaultTransfer = [
-    InstruksiTransfer(dari: 'Andre', ke: 'Althaf', jumlah: 40000),
-    InstruksiTransfer(dari: 'Dimas', ke: 'Althaf', jumlah: 40000),
-  ];
+class _PembagianPageState extends State<PembagianPage> {
+  final ShareService _shareService = const ShareService();
+  final BillRepository _repo = BillRepository.instance;
+
+  String _billTitle = '-';
+  int _totalAmount = 0;
+  int _jumlahPengeluaran = 0;
+  List<SaldoPeserta> _saldoList = const [];
+  List<InstruksiTransfer> _transferList = const [];
+  bool _memuat = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatBill();
+  }
+
+  /// Ambil bill dari penyimpanan lokal lalu hitung pembagiannya.
+  Future<void> _muatBill() async {
+    try {
+      final bill = await _repo.getBill(widget.billId);
+      if (!mounted) return;
+      if (bill == null) {
+        setState(() => _memuat = false);
+        return;
+      }
+      final hasil = _shareService.hitungPembagian(
+        peserta: bill.participants,
+        pengeluaran: bill.expenses,
+      );
+      setState(() {
+        _billTitle = bill.title;
+        _totalAmount = bill.expenses.fold(0, (s, e) => s + e.amount);
+        _jumlahPengeluaran = bill.expenses.length;
+        _saldoList = hasil.saldo;
+        _transferList = hasil.transfer;
+        _memuat = false;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat bill untuk pembagian: $e');
+      if (mounted) setState(() => _memuat = false);
+    }
+  }
 
   String _ringkasanTeks() {
-    return shareService.buildRingkasanTeks(
-      judulBill: billTitle,
-      total: totalAmount,
-      jumlahPengeluaran: jumlahPengeluaran,
-      saldoList: saldoList,
-      transferList: transferList,
-      tautan: shareService.buildTautanPublik(billId),
+    return _shareService.buildRingkasanTeks(
+      judulBill: _billTitle,
+      total: _totalAmount,
+      jumlahPengeluaran: _jumlahPengeluaran,
+      saldoList: _saldoList,
+      transferList: _transferList,
+      tautan: _shareService.buildTautanPublik(widget.billId),
     );
   }
 
@@ -71,9 +95,9 @@ class PembagianPage extends StatelessWidget {
               : context.go(AppRoutes.home),
         ),
         titleSpacing: 0,
-        title: const Text(
-          'Pembagian: Makan Malam',
-          style: TextStyle(
+        title: Text(
+          'Pembagian: $_billTitle',
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -104,22 +128,22 @@ class PembagianPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '4 peserta',
-                          style: TextStyle(
+                          '${_saldoList.length} peserta',
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: textDark,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Total Rp 160.000 • 2 pengeluaran',
-                          style: TextStyle(
+                          'Total ${formatRupiah(_totalAmount)} • $_jumlahPengeluaran pengeluaran',
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: textGrey,
                           ),
@@ -152,41 +176,34 @@ class PembagianPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            _buildSaldoCard(
-              name: 'Althaf',
-              detail: 'Keluar Rp 120.000 •\nTanggung Rp 40.000',
-              amount: 'Rp 80.000',
-              isPositive: true,
-              circleColor: lightGreenCircle,
-              amountColor: textGreen,
-            ),
-            const SizedBox(height: 10),
-            _buildSaldoCard(
-              name: 'Alvin',
-              detail: 'Keluar Rp 40.000 • Tanggung Rp 40.000',
-              amount: 'Rp 0',
-              isPositive: true,
-              circleColor: lightGreenCircle,
-              amountColor: textGreen,
-            ),
-            const SizedBox(height: 10),
-            _buildSaldoCard(
-              name: 'Andre',
-              detail: 'Keluar Rp 0 •\nTanggung Rp 40.000',
-              amount: 'Rp -40.000',
-              isPositive: false,
-              circleColor: lightRedCircle,
-              amountColor: textRed,
-            ),
-            const SizedBox(height: 10),
-            _buildSaldoCard(
-              name: 'Dimas',
-              detail: 'Keluar Rp 0 •\nTanggung Rp 40.000',
-              amount: 'Rp -40.000',
-              isPositive: false,
-              circleColor: lightRedCircle,
-              amountColor: textRed,
-            ),
+            if (_memuat)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_saldoList.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Belum ada peserta di bill ini.',
+                  style: TextStyle(fontSize: 13, color: textGrey),
+                ),
+              )
+            else
+              for (var i = 0; i < _saldoList.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                _buildSaldoCard(
+                  name: _saldoList[i].nama,
+                  detail:
+                      'Keluar ${formatRupiah(_saldoList[i].dibayar)} • Tanggung ${formatRupiah(_saldoList[i].tanggungan)}',
+                  amount: formatRupiah(_saldoList[i].saldo),
+                  isPositive: _saldoList[i].saldo >= 0,
+                  circleColor: _saldoList[i].saldo >= 0
+                      ? lightGreenCircle
+                      : lightRedCircle,
+                  amountColor: _saldoList[i].saldo >= 0 ? textGreen : textRed,
+                ),
+              ],
 
             const SizedBox(height: 24),
 
@@ -201,17 +218,23 @@ class PembagianPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            _buildTransferCard(
-              route: 'Andre → Althaf',
-              amount: 'Rp 40.000',
-              circleColor: lightGreenCircle,
-            ),
-            const SizedBox(height: 10),
-            _buildTransferCard(
-              route: 'Dimas → Althaf',
-              amount: 'Rp 40.000',
-              circleColor: lightGreenCircle,
-            ),
+            if (_transferList.isEmpty && !_memuat)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  'Tidak ada transfer yang diperlukan.',
+                  style: TextStyle(fontSize: 13, color: textGrey),
+                ),
+              )
+            else
+              for (var i = 0; i < _transferList.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                _buildTransferCard(
+                  route: '${_transferList[i].dari} → ${_transferList[i].ke}',
+                  amount: formatRupiah(_transferList[i].jumlah),
+                  circleColor: lightGreenCircle,
+                ),
+              ],
             const SizedBox(height: 16),
           ],
         ),
@@ -232,7 +255,7 @@ class PembagianPage extends StatelessWidget {
               // Tombol Salin
               OutlinedButton.icon(
                 onPressed: () async {
-                  await shareService.salinKeClipboard(_ringkasanTeks());
+                  await _shareService.salinKeClipboard(_ringkasanTeks());
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
@@ -272,9 +295,9 @@ class PembagianPage extends StatelessWidget {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    await shareService.bagikanTeks(
+                    await _shareService.bagikanTeks(
                       _ringkasanTeks(),
-                      judul: 'Pembagian: $billTitle',
+                      judul: 'Pembagian: $_billTitle',
                     );
                   },
                   icon: const Icon(
