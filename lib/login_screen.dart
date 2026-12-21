@@ -1,7 +1,21 @@
+// OWNER: Alvin
+// Layar login yang sudah terhubung ke Firebase Auth (Email & Password).
+
 import 'package:flutter/material.dart';
+import 'auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.onLoginBerhasil,
+    this.onDaftar,
+  });
+
+  /// Dipanggil setelah login berhasil (diisi oleh orang routing).
+  final VoidCallback? onLoginBerhasil;
+
+  /// Dipanggil saat user menekan "Daftar" (diisi oleh orang routing).
+  final VoidCallback? onDaftar;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -12,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _sembunyi = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -21,13 +36,45 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _info(String pesan) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
-  void _masuk() {
+  Future<void> _masuk() async {
     if (!_formKey.currentState!.validate()) return;
-    // TODO (nanti): panggil AuthService.instance.masuk(...)
-    _info('UI saja: login belum tersambung.');
+
+    setState(() => _loading = true);
+    try {
+      await AuthService.instance.masuk(
+        email: _email.text,
+        password: _password.text,
+      );
+      if (!mounted) return;
+      _info('Login berhasil!');
+      widget.onLoginBerhasil?.call();
+    } catch (e) {
+      _info(AuthService.pesanError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _lupaPassword() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      _info('Isi email yang valid dulu di kolom Email.');
+      return;
+    }
+
+    setState(() => _loading = true);
+    try {
+      await AuthService.instance.kirimResetPassword(email);
+      _info('Tautan reset password sudah dikirim ke $email');
+    } catch (e) {
+      _info(AuthService.pesanError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -64,7 +111,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     'SplitBill',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
@@ -79,6 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
+                    enabled: !_loading,
                     decoration: const InputDecoration(
                       labelText: 'Email',
                       border: OutlineInputBorder(),
@@ -86,8 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (v) {
                       final teks = (v ?? '').trim();
                       if (teks.isEmpty) return 'Email tidak boleh kosong';
-                      if (!teks.contains('@'))
-                        return 'Format email tidak valid';
+                      if (!teks.contains('@')) return 'Format email tidak valid';
                       return null;
                     },
                   ),
@@ -97,6 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _password,
                     obscureText: _sembunyi,
+                    enabled: !_loading,
                     decoration: InputDecoration(
                       labelText: 'Password',
                       border: const OutlineInputBorder(),
@@ -110,17 +160,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => _sembunyi = !_sembunyi),
                       ),
                     ),
-                    validator: (v) => (v ?? '').isEmpty
-                        ? 'Password tidak boleh kosong'
-                        : null,
+                    validator: (v) =>
+                        (v ?? '').isEmpty ? 'Password tidak boleh kosong' : null,
                   ),
 
                   // Lupa password
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () =>
-                          _info('UI saja: lupa password belum tersambung.'),
+                      onPressed: _loading ? null : _lupaPassword,
                       child: const Text('Lupa password?'),
                     ),
                   ),
@@ -128,11 +176,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Tombol Masuk
                   FilledButton(
-                    onPressed: _masuk,
+                    onPressed: _loading ? null : _masuk,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(64, 48),
                     ),
-                    child: const Text('Masuk'),
+                    child: _loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Masuk'),
                   ),
                   const SizedBox(height: 16),
 
@@ -142,20 +199,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Expanded(child: Divider()),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'atau',
-                          style: TextStyle(color: scheme.outline),
-                        ),
+                        child: Text('atau', style: TextStyle(color: scheme.outline)),
                       ),
                       const Expanded(child: Divider()),
                     ],
                   ),
                   const SizedBox(height: 16),
 
-                  // Tombol Google
+                  // Tombol Google (bonus Tahap 6)
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        _info('UI saja: login Google belum tersambung.'),
+                    onPressed: _loading
+                        ? null
+                        : () => _info('Login Google segera hadir.'),
                     icon: const Icon(Icons.g_mobiledata, size: 30),
                     label: const Text('Lanjutkan dengan Google'),
                     style: OutlinedButton.styleFrom(
@@ -170,8 +225,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text('Belum punya akun?'),
                       TextButton(
-                        onPressed: () =>
-                            _info('UI saja: halaman Daftar belum ada.'),
+                        onPressed: _loading
+                            ? null
+                            : widget.onDaftar ??
+                                () => _info('Halaman Daftar belum terhubung.'),
                         child: const Text('Daftar'),
                       ),
                     ],
