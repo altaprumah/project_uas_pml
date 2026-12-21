@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../models/bill_models.dart';
 import '../router/app_router.dart';
+import '../services/share_service.dart';
 
 class DetailBillScreen extends StatefulWidget {
   final String billId;
@@ -50,7 +51,26 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
     ),
   ];
 
+  final ShareService _shareService = const ShareService();
+
   int get _totalAmount => _expenses.fold(0, (sum, item) => sum + item.amount);
+
+  Future<void> _bagikanBill() async {
+    final hasil = _shareService.hitungPembagian(
+      peserta: _participants,
+      pengeluaran: _expenses,
+    );
+    final tautan = _shareService.buildTautanPublik(widget.billId);
+    final teks = _shareService.buildRingkasanTeks(
+      judulBill: _billTitle,
+      total: _totalAmount,
+      jumlahPengeluaran: _expenses.length,
+      saldoList: hasil.saldo,
+      transferList: hasil.transfer,
+      tautan: tautan,
+    );
+    await _shareService.bagikanTeks(teks, judul: _billTitle);
+  }
 
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
@@ -398,7 +418,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
       ),
       actions: [
         IconButton(
-          onPressed: () => _showSnackBar('Tautan bill disalin untuk dibagikan.'),
+          onPressed: _bagikanBill,
           icon: const Icon(Icons.share_outlined, size: 22),
           tooltip: 'Bagikan',
         ),

@@ -2,9 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'router/app_router.dart';
+import 'services/share_service.dart';
 
 class PembagianPage extends StatelessWidget {
-  const PembagianPage({super.key});
+  final String billId;
+  final String billTitle;
+  final int totalAmount;
+  final int jumlahPengeluaran;
+  final List<SaldoPeserta> saldoList;
+  final List<InstruksiTransfer> transferList;
+  final ShareService shareService;
+
+  const PembagianPage({
+    super.key,
+    this.billId = 'makan-malam',
+    this.billTitle = 'Makan Malam',
+    this.totalAmount = 160000,
+    this.jumlahPengeluaran = 2,
+    this.saldoList = _defaultSaldo,
+    this.transferList = _defaultTransfer,
+    this.shareService = const ShareService(),
+  });
+
+  static const List<SaldoPeserta> _defaultSaldo = [
+    SaldoPeserta(nama: 'Althaf', dibayar: 120000, tanggungan: 40000),
+    SaldoPeserta(nama: 'Alvin', dibayar: 40000, tanggungan: 40000),
+    SaldoPeserta(nama: 'Andre', dibayar: 0, tanggungan: 40000),
+    SaldoPeserta(nama: 'Dimas', dibayar: 0, tanggungan: 40000),
+  ];
+
+  static const List<InstruksiTransfer> _defaultTransfer = [
+    InstruksiTransfer(dari: 'Andre', ke: 'Althaf', jumlah: 40000),
+    InstruksiTransfer(dari: 'Dimas', ke: 'Althaf', jumlah: 40000),
+  ];
+
+  String _ringkasanTeks() {
+    return shareService.buildRingkasanTeks(
+      judulBill: billTitle,
+      total: totalAmount,
+      jumlahPengeluaran: jumlahPengeluaran,
+      saldoList: saldoList,
+      transferList: transferList,
+      tautan: shareService.buildTautanPublik(billId),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,8 +231,17 @@ class PembagianPage extends StatelessWidget {
             children: [
               // Tombol Salin
               OutlinedButton.icon(
-                onPressed: () {
-                  // Aksi salin
+                onPressed: () async {
+                  await shareService.salinKeClipboard(_ringkasanTeks());
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('Ringkasan disalin.'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
                 },
                 icon: const Icon(
                   Icons.copy_outlined,
@@ -221,8 +271,11 @@ class PembagianPage extends StatelessWidget {
               // Tombol Bagikan Hasil
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    // Aksi bagikan hasil
+                  onPressed: () async {
+                    await shareService.bagikanTeks(
+                      _ringkasanTeks(),
+                      judul: 'Pembagian: $billTitle',
+                    );
                   },
                   icon: const Icon(
                     Icons.share_outlined,
