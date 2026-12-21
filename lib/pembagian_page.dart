@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'router/app_router.dart';
 
 class PembagianPage extends StatelessWidget {
   const PembagianPage({super.key});
@@ -22,9 +25,9 @@ class PembagianPage extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () {
-            // Aksi kembali
-          },
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.home),
         ),
         titleSpacing: 0,
         title: const Text(

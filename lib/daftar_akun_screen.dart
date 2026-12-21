@@ -4,6 +4,9 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'router/app_router.dart';
 
 const Color _hijau = Color(0xFF2E7D5B);
 const Color _garis = Color(0xFFDCE4DF);
@@ -23,7 +26,9 @@ class DaftarAkunScreen extends StatelessWidget {
         titleSpacing: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {},
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(AppRoutes.login),
         ),
         title: const Text(
           'Daftar Akun',
@@ -53,7 +58,7 @@ class DaftarAkunScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: () {},
+                onPressed: () => context.go(AppRoutes.home),
                 style: FilledButton.styleFrom(
                   backgroundColor: _hijau,
                   minimumSize: const Size.fromHeight(46),
@@ -145,7 +150,7 @@ class _BarisMasuk extends StatelessWidget {
           style: TextStyle(fontSize: 13, color: _teksHint),
         ),
         TextButton(
-          onPressed: () {},
+          onPressed: () => context.go(AppRoutes.login),
           style: TextButton.styleFrom(
             foregroundColor: _hijau,
             padding: const EdgeInsets.symmetric(horizontal: 4),

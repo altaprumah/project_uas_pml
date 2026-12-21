@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'router/app_router.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,7 +30,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void _masuk() {
     if (!_formKey.currentState!.validate()) return;
     // TODO (nanti): panggil AuthService.instance.masuk(...)
-    _info('UI saja: login belum tersambung.');
+    // Sementara langsung ke home supaya alur UI kelihatan.
+    context.go(AppRoutes.home);
   }
 
   @override
@@ -170,8 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text('Belum punya akun?'),
                       TextButton(
-                        onPressed: () =>
-                            _info('UI saja: halaman Daftar belum ada.'),
+                        onPressed: () => context.push(AppRoutes.daftarAkun),
                         child: const Text('Daftar'),
                       ),
                     ],

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/bill_models.dart';
+import '../router/app_router.dart';
 
 class DetailBillScreen extends StatefulWidget {
-  const DetailBillScreen({super.key});
+  final String billId;
+
+  const DetailBillScreen({super.key, this.billId = 'makan-malam'});
 
   @override
   State<DetailBillScreen> createState() => _DetailBillScreenState();
@@ -213,6 +217,10 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
     });
   }
 
+  void _bukaPembagian() {
+    context.push(AppRoutes.billPembagianOf(widget.billId));
+  }
+
   void _showSplitSummarySheet() {
     final count = _participants.length;
     final perPerson = count > 0 ? _totalAmount ~/ count : 0;
@@ -283,6 +291,27 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
                   );
                 }),
               ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _primaryGreen,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _bukaPembagian();
+                  },
+                  child: const Text(
+                    'Buka Halaman Pembagian',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             ],
           ),
         );
@@ -349,10 +378,10 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
       ),
       leading: IconButton(
         onPressed: () {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
+          if (context.canPop()) {
+            context.pop();
           } else {
-            _showSnackBar('Kembali ke daftar bill.');
+            context.go(AppRoutes.home);
           }
         },
         icon: const Icon(Icons.arrow_back_rounded, size: 22),
