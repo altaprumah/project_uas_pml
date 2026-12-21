@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "174156084763",
+    "project_id": "splitbill-uas",
+    "storage_bucket": "splitbill-uas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:174156084763:android:81debe27389e855e32eabe",
+        "android_client_info": {
+          "package_name": "com.example.splitbill"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDR-mL0kQOEVwUrRKij8G5Dc4DyZ5io_5k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
