@@ -7,6 +7,7 @@ class HomePopulatedScreen extends StatefulWidget {
   final ValueChanged<BillSummary> onDeleteBill;
   final ValueChanged<BillSummary> onBillTap;
   final VoidCallback? onProfileTap;
+  final bool? isOnline;
 
   const HomePopulatedScreen({
     super.key,
@@ -15,6 +16,7 @@ class HomePopulatedScreen extends StatefulWidget {
     required this.onDeleteBill,
     required this.onBillTap,
     this.onProfileTap,
+    this.isOnline,
   });
 
   @override
@@ -23,6 +25,8 @@ class HomePopulatedScreen extends StatefulWidget {
 
 class _HomePopulatedScreenState extends State<HomePopulatedScreen> {
   bool _isOnline = true;
+
+  bool get _effectiveOnline => widget.isOnline ?? _isOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +65,13 @@ class _HomePopulatedScreenState extends State<HomePopulatedScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () => setState(() => _isOnline = !_isOnline),
+              onTap: widget.isOnline == null
+                  ? () => setState(() => _isOnline = !_isOnline)
+                  : null,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: _isOnline
+                  color: _effectiveOnline
                       ? colorScheme.primaryContainer.withValues(alpha: 0.65)
                       : colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(20),
@@ -74,19 +80,19 @@ class _HomePopulatedScreenState extends State<HomePopulatedScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      _isOnline ? Icons.wifi : Icons.wifi_off,
+                      _effectiveOnline ? Icons.wifi : Icons.wifi_off,
                       size: 14,
-                      color: _isOnline
+                      color: _effectiveOnline
                           ? colorScheme.primary
                           : colorScheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      _isOnline ? 'Terhubung' : 'Mode Offline',
+                      _effectiveOnline ? 'Terhubung' : 'Mode Offline',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: _isOnline
+                        color: _effectiveOnline
                             ? colorScheme.primary
                             : colorScheme.onSurfaceVariant,
                       ),

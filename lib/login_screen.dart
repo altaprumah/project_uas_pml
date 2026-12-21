@@ -3,6 +3,14 @@
 
 import 'package:flutter/material.dart';
 import 'auth_service.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'router/app_router.dart';
+import 'services/auth.dart';
+import 'services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -26,7 +34,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _sembunyi = true;
-  bool _loading = false;
+  bool _memproses = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pulihkan sesi tersimpan. Kalau ternyata sudah login, redirect di router
+    // (refreshListenable: authService) yang memindahkan ke /home.
+    unawaited(authService.siap());
+  }
 
   @override
   void dispose() {
@@ -76,6 +92,17 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  Future<void> _masukGoogle() => _aksiAuth(() async {
+    await authService.masukDenganGoogle();
+    if (!mounted) return;
+    context.go(AppRoutes.home);
+  });
+
+  Future<void> _lupaPassword() => _aksiAuth(
+    () => authService.resetPassword(_email.text.trim()),
+    pesanSukses: 'Tautan reset password dikirim ke email kamu.',
+  );
 
   @override
   Widget build(BuildContext context) {
