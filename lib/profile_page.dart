@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'router/app_router.dart';
+import 'services/auth.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -40,8 +41,16 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  Future<void> _keluar() async {
+    await authService.keluar();
+    if (!mounted) return;
+    context.go(AppRoutes.login);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = authService.currentUser;
+
     return Scaffold(
       backgroundColor: _bgPage,
       appBar: AppBar(
@@ -85,12 +94,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 child: Row(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 26,
                       backgroundColor: _mintSoft,
                       child: Text(
-                        'A',
-                        style: TextStyle(
+                        user?.inisial ?? '?',
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF1E3A2F),
@@ -101,9 +110,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Althaf',
-                          style: TextStyle(
+                        Text(
+                          user?.nama ?? '-',
+                          style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF1F2421),
@@ -111,7 +120,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'althaf@email.com',
+                          user?.email ?? '-',
                           style: TextStyle(
                             fontSize: 13.5,
                             color: Colors.grey[600],
@@ -286,9 +295,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: double.infinity,
                 height: 48,
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    // Tambahkan aksi logout di sini
-                  },
+                  onPressed: _keluar,
                   style: OutlinedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: _dangerRed,

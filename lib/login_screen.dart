@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'router/app_router.dart';
+import 'services/auth.dart';
+import 'services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +19,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _sembunyi = true;
+  bool _memproses = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pulihkan sesi tersimpan. Kalau ternyata sudah login, redirect di router
+    // (refreshListenable: authService) yang memindahkan ke /home.
+    unawaited(authService.siap());
+  }
 
   @override
   void dispose() {
@@ -27,12 +40,55 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
-  void _masuk() {
+  Future<void> _masuk() async {
+    if (_memproses) return;
     if (!_formKey.currentState!.validate()) return;
-    // TODO (nanti): panggil AuthService.instance.masuk(...)
-    // Sementara langsung ke home supaya alur UI kelihatan.
-    context.go(AppRoutes.home);
+
+    setState(() => _memproses = true);
+    try {
+      await authService.masuk(
+        email: _email.text,
+        password: _password.text,
+      );
+      if (!mounted) return;
+      context.go(AppRoutes.home);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _info(e.pesan);
+    } finally {
+      if (mounted) setState(() => _memproses = false);
+    }
   }
+
+  /// Jalankan aksi auth lain (Google / lupa password) dan laporkan hasilnya.
+  Future<void> _aksiAuth(
+    Future<void> Function() aksi, {
+    String? pesanSukses,
+  }) async {
+    if (_memproses) return;
+    setState(() => _memproses = true);
+    try {
+      await aksi();
+      if (!mounted) return;
+      if (pesanSukses != null) _info(pesanSukses);
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _info(e.pesan);
+    } finally {
+      if (mounted) setState(() => _memproses = false);
+    }
+  }
+
+  Future<void> _masukGoogle() => _aksiAuth(() async {
+    await authService.masukDenganGoogle();
+    if (!mounted) return;
+    context.go(AppRoutes.home);
+  });
+
+  Future<void> _lupaPassword() => _aksiAuth(
+    () => authService.resetPassword(_email.text.trim()),
+    pesanSukses: 'Tautan reset password dikirim ke email kamu.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -123,8 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () =>
-                          _info('UI saja: lupa password belum tersambung.'),
+                      onPressed: _lupaPassword,
                       child: const Text('Lupa password?'),
                     ),
                   ),
@@ -132,11 +187,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Tombol Masuk
                   FilledButton(
-                    onPressed: _masuk,
+                    onPressed: _memproses ? null : _masuk,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(64, 48),
                     ),
-                    child: const Text('Masuk'),
+                    child: _memproses
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Masuk'),
                   ),
                   const SizedBox(height: 16),
 
@@ -158,8 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Tombol Google
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        _info('UI saja: login Google belum tersambung.'),
+                    onPressed: _memproses ? null : _masukGoogle,
                     icon: const Icon(Icons.g_mobiledata, size: 30),
                     label: const Text('Lanjutkan dengan Google'),
                     style: OutlinedButton.styleFrom(

@@ -14,6 +14,7 @@ import '../pembagian_page.dart';
 import '../profile_page.dart';
 import '../screens/detail_bill_screen.dart';
 import '../screens/home_populated_screen.dart';
+import '../services/auth.dart';
 
 /// Path route terpusat. Pakai konstanta ini, jangan hardcode string.
 class AppRoutes {
@@ -31,8 +32,20 @@ class AppRoutes {
   static String billPembagianOf(String id) => '/bill/$id/pembagian';
 }
 
+/// Route yang boleh diakses tanpa login.
+const Set<String> _routePublik = {AppRoutes.login, AppRoutes.daftarAkun};
+
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.login,
+  // Re-evaluasi redirect setiap status login berubah (masuk / keluar).
+  refreshListenable: authService,
+  redirect: (context, state) {
+    final sudahMasuk = authService.sudahMasuk;
+    final diRoutePublik = _routePublik.contains(state.matchedLocation);
+    if (!sudahMasuk && !diRoutePublik) return AppRoutes.login;
+    if (sudahMasuk && diRoutePublik) return AppRoutes.home;
+    return null;
+  },
   routes: [
     GoRoute(
       path: AppRoutes.login,
