@@ -12,7 +12,20 @@
           "package_name": "com.example.splitbill"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "174156084763-l87bibfr3j99oealonro6otdqi1kbs7j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "d124e0ab81935890e8ba864c3a11dc0112aa5f75"
+          }
+        },
+        {
+          "client_id": "174156084763-cdlrjb5h202hqr0asekdan523oet67bt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDR-mL0kQOEVwUrRKij8G5Dc4DyZ5io_5k"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "174156084763-cdlrjb5h202hqr0asekdan523oet67bt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
