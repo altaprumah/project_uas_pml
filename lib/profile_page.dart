@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/bill_repository.dart';
 import 'router/app_router.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -11,10 +12,13 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  final BillRepository _repo = BillRepository.instance;
+
   // State untuk tombol switch dan waktu sinkronisasi
   bool _sinkronOtomatis = true;
   bool _hanyaLewatWifi = false;
-  String _terakhirSinkron = 'hari ini 10.45';
+  bool _isSyncing = false;
+  String _terakhirSinkron = 'Belum pernah';
 
   // Palet warna sesuai desain
   static const Color _primaryGreen = Color(0xFF3E7B64);
@@ -23,19 +27,56 @@ class _ProfilePageState extends State<ProfilePage> {
   static const Color _cardBorder = Color(0xFFEAEAEA);
   static const Color _dangerRed = Color(0xFFC63D33);
 
-  void _sinkronkanSekarang() {
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final autoSync = await _repo.getAutoSync();
+    final wifiOnly = await _repo.getWifiOnly();
+    final lastSynced = await _repo.lastSyncedAt();
+    if (!mounted) return;
+    setState(() {
+      _sinkronOtomatis = autoSync;
+      _hanyaLewatWifi = wifiOnly;
+      _terakhirSinkron = _formatLastSynced(lastSynced);
+    });
+  }
+
+  String _formatLastSynced(DateTime? dateTime) {
+    if (dateTime == null) return 'Belum pernah';
     final now = DateTime.now();
-    final jam = now.hour.toString().padLeft(2, '0');
-    final menit = now.minute.toString().padLeft(2, '0');
+    final jam = dateTime.hour.toString().padLeft(2, '0');
+    final menit = dateTime.minute.toString().padLeft(2, '0');
+    final isToday = now.year == dateTime.year &&
+        now.month == dateTime.month &&
+        now.day == dateTime.day;
+    if (isToday) return 'hari ini $jam.$menit';
+    final hari = dateTime.day.toString().padLeft(2, '0');
+    final bulan = dateTime.month.toString().padLeft(2, '0');
+    return '$hari/$bulan/${dateTime.year} $jam.$menit';
+  }
+
+  Future<void> _sinkronkanSekarang() async {
+    if (_isSyncing) return;
+    setState(() => _isSyncing = true);
+
+    final result = await _repo.syncNow();
+    if (!mounted) return;
 
     setState(() {
-      _terakhirSinkron = 'hari ini $jam.$menit';
+      _isSyncing = false;
+      if (result.ok && result.syncedAt != null) {
+        _terakhirSinkron = _formatLastSynced(result.syncedAt);
+      }
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Data berhasil disinkronkan!'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(result.message),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -189,6 +230,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             setState(() {
                               _sinkronOtomatis = val;
                             });
+                            _repo.setAutoSync(val);
                           },
                         ),
                       ],
@@ -233,6 +275,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             setState(() {
                               _hanyaLewatWifi = val;
                             });
+                            // TODO: cek tipe koneksi saat connectivity_plus diizinkan.
+                            _repo.setWifiOnly(val);
                           },
                         ),
                       ],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/bill_repository.dart';
+import '../models/bill.dart';
 import '../models/bill_models.dart';
 import '../router/app_router.dart';
 
@@ -25,30 +27,68 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
   static const Color _textSecondary = Color(0xFF4D544F);
   static const Color _deleteRed = Color(0xFFB3261E);
 
-  final String _billTitle = 'Makan Malam';
-  final bool _isOffline = true;
+  final BillRepository _repo = BillRepository.instance;
 
-  late final List<String> _participants = [
-    'Althaf',
-    'Alvin',
-    'Andre',
-    'Dimas',
-  ];
+  late String _effectiveBillId;
+  String _billTitle = 'Bill Baru';
+  String _dateLabel = 'Hari ini';
+  bool _isPublic = false;
+  String? _ownerUid;
+  bool _isOffline = !BillRepository.instance.isOnline.value;
 
-  late final List<ExpenseItem> _expenses = [
-    const ExpenseItem(
-      id: '1',
-      title: 'Nasi Goreng',
-      paidBy: 'Althaf',
-      amount: 120000,
-    ),
-    const ExpenseItem(
-      id: '2',
-      title: 'Es Teh',
-      paidBy: 'Alvin',
-      amount: 40000,
-    ),
-  ];
+  List<String> _participants = [];
+  List<ExpenseItem> _expenses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveBillId = widget.billId == 'baru' || widget.billId.isEmpty
+        ? DateTime.now().microsecondsSinceEpoch.toString()
+        : widget.billId;
+    _repo.isOnline.addListener(_handleOnlineChanged);
+    _loadBill();
+  }
+
+  @override
+  void dispose() {
+    _repo.isOnline.removeListener(_handleOnlineChanged);
+    super.dispose();
+  }
+
+  void _handleOnlineChanged() {
+    if (!mounted) return;
+    setState(() => _isOffline = !_repo.isOnline.value);
+  }
+
+  Future<void> _loadBill() async {
+    if (widget.billId == 'baru' || widget.billId.isEmpty) return;
+    final bill = await _repo.getBill(widget.billId);
+    if (!mounted || bill == null) return;
+    setState(() {
+      _effectiveBillId = bill.id;
+      _billTitle = bill.title;
+      _dateLabel = bill.dateLabel;
+      _isPublic = bill.isPublic;
+      _ownerUid = bill.ownerUid;
+      _participants = List<String>.from(bill.participants);
+      _expenses = List<ExpenseItem>.from(bill.expenses);
+    });
+  }
+
+  Future<void> _persistBill() async {
+    final bill = Bill(
+      id: _effectiveBillId,
+      title: _billTitle,
+      dateLabel: _dateLabel,
+      participants: List<String>.from(_participants),
+      expenses: List<ExpenseItem>.from(_expenses),
+      updatedAt: DateTime.now(),
+      isPublic: _isPublic,
+      ownerUid: _ownerUid,
+      syncStatus: Bill.syncPendingUpsert,
+    );
+    await _repo.saveBill(bill);
+  }
 
   int get _totalAmount => _expenses.fold(0, (sum, item) => sum + item.amount);
 
@@ -67,12 +107,14 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
     setState(() {
       _participants.remove(name);
     });
+    _persistBill();
   }
 
   void _removeExpense(String id) {
     setState(() {
       _expenses.removeWhere((item) => item.id == id);
     });
+    _persistBill();
   }
 
   Future<void> _showAddParticipantDialog() async {
@@ -117,13 +159,18 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
     setState(() {
       _participants.add(name);
     });
+    await _persistBill();
   }
 
-  Future<void> _showAddExpenseDialog() async {
-    final titleController = TextEditingController();
-    final amountController = TextEditingController();
-    String selectedPayer =
-        _participants.isNotEmpty ? _participants.first : 'Saya';
+  Future<void> _showAddExpenseDialog({ExpenseItem? existing}) async {
+    final titleController = TextEditingController(text: existing?.title ?? '');
+    final amountController = TextEditingController(
+      text: existing != null ? existing.amount.toString() : '',
+    );
+    String selectedPayer = existing != null &&
+            (_participants.isEmpty || _participants.contains(existing.paidBy))
+        ? existing.paidBy
+        : (_participants.isNotEmpty ? _participants.first : 'Saya');
 
     final newItem = await showDialog<ExpenseItem>(
       context: context,
@@ -131,7 +178,9 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Tambah Pengeluaran'),
+              title: Text(
+                existing == null ? 'Tambah Pengeluaran' : 'Edit Pengeluaran',
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -192,7 +241,8 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
                     if (title.isEmpty || amount <= 0) return;
                     Navigator.of(context).pop(
                       ExpenseItem(
-                        id: DateTime.now().microsecondsSinceEpoch.toString(),
+                        id: existing?.id ??
+                            DateTime.now().microsecondsSinceEpoch.toString(),
                         title: title,
                         paidBy: selectedPayer,
                         amount: amount,
@@ -213,12 +263,20 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
 
     if (newItem == null) return;
     setState(() {
-      _expenses.add(newItem);
+      if (existing == null) {
+        _expenses.add(newItem);
+      } else {
+        final index = _expenses.indexWhere((item) => item.id == existing.id);
+        if (index != -1) {
+          _expenses[index] = newItem;
+        }
+      }
     });
+    await _persistBill();
   }
 
   void _bukaPembagian() {
-    context.push(AppRoutes.billPembagianOf(widget.billId));
+    context.push(AppRoutes.billPembagianOf(_effectiveBillId));
   }
 
   void _showSplitSummarySheet() {
@@ -617,7 +675,10 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
       children: _expenses.map((item) {
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Container(
+          child: InkWell(
+            onTap: () => _showAddExpenseDialog(existing: item),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -694,6 +755,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );
