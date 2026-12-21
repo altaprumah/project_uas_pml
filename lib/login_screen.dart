@@ -1,3 +1,8 @@
+// OWNER: Alvin
+// Layar login yang sudah terhubung ke Firebase Auth (Email & Password).
+
+import 'package:flutter/material.dart';
+import 'auth_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,7 +13,17 @@ import 'services/auth.dart';
 import 'services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.onLoginBerhasil,
+    this.onDaftar,
+  });
+
+  /// Dipanggil setelah login berhasil (diisi oleh orang routing).
+  final VoidCallback? onLoginBerhasil;
+
+  /// Dipanggil saat user menekan "Daftar" (diisi oleh orang routing).
+  final VoidCallback? onDaftar;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -37,45 +52,44 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _info(String pesan) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
   }
 
   Future<void> _masuk() async {
-    if (_memproses) return;
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _memproses = true);
+    setState(() => _loading = true);
     try {
-      await authService.masuk(
+      await AuthService.instance.masuk(
         email: _email.text,
         password: _password.text,
       );
       if (!mounted) return;
-      context.go(AppRoutes.home);
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      _info(e.pesan);
+      _info('Login berhasil!');
+      widget.onLoginBerhasil?.call();
+    } catch (e) {
+      _info(AuthService.pesanError(e));
     } finally {
-      if (mounted) setState(() => _memproses = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  /// Jalankan aksi auth lain (Google / lupa password) dan laporkan hasilnya.
-  Future<void> _aksiAuth(
-    Future<void> Function() aksi, {
-    String? pesanSukses,
-  }) async {
-    if (_memproses) return;
-    setState(() => _memproses = true);
+  Future<void> _lupaPassword() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      _info('Isi email yang valid dulu di kolom Email.');
+      return;
+    }
+
+    setState(() => _loading = true);
     try {
-      await aksi();
-      if (!mounted) return;
-      if (pesanSukses != null) _info(pesanSukses);
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      _info(e.pesan);
+      await AuthService.instance.kirimResetPassword(email);
+      _info('Tautan reset password sudah dikirim ke $email');
+    } catch (e) {
+      _info(AuthService.pesanError(e));
     } finally {
-      if (mounted) setState(() => _memproses = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -124,7 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text(
                     'SplitBill',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
@@ -139,6 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
+                    enabled: !_loading,
                     decoration: const InputDecoration(
                       labelText: 'Email',
                       border: OutlineInputBorder(),
@@ -146,8 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     validator: (v) {
                       final teks = (v ?? '').trim();
                       if (teks.isEmpty) return 'Email tidak boleh kosong';
-                      if (!teks.contains('@'))
-                        return 'Format email tidak valid';
+                      if (!teks.contains('@')) return 'Format email tidak valid';
                       return null;
                     },
                   ),
@@ -157,6 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _password,
                     obscureText: _sembunyi,
+                    enabled: !_loading,
                     decoration: InputDecoration(
                       labelText: 'Password',
                       border: const OutlineInputBorder(),
@@ -170,16 +187,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => setState(() => _sembunyi = !_sembunyi),
                       ),
                     ),
-                    validator: (v) => (v ?? '').isEmpty
-                        ? 'Password tidak boleh kosong'
-                        : null,
+                    validator: (v) =>
+                        (v ?? '').isEmpty ? 'Password tidak boleh kosong' : null,
                   ),
 
                   // Lupa password
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: _lupaPassword,
+                      onPressed: _loading ? null : _lupaPassword,
                       child: const Text('Lupa password?'),
                     ),
                   ),
@@ -187,15 +203,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Tombol Masuk
                   FilledButton(
-                    onPressed: _memproses ? null : _masuk,
+                    onPressed: _loading ? null : _masuk,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(64, 48),
                     ),
-                    child: _memproses
+                    child: _loading
                         ? const SizedBox(
-                            width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Text('Masuk'),
                   ),
@@ -207,19 +226,18 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Expanded(child: Divider()),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'atau',
-                          style: TextStyle(color: scheme.outline),
-                        ),
+                        child: Text('atau', style: TextStyle(color: scheme.outline)),
                       ),
                       const Expanded(child: Divider()),
                     ],
                   ),
                   const SizedBox(height: 16),
 
-                  // Tombol Google
+                  // Tombol Google (bonus Tahap 6)
                   OutlinedButton.icon(
-                    onPressed: _memproses ? null : _masukGoogle,
+                    onPressed: _loading
+                        ? null
+                        : () => _info('Login Google segera hadir.'),
                     icon: const Icon(Icons.g_mobiledata, size: 30),
                     label: const Text('Lanjutkan dengan Google'),
                     style: OutlinedButton.styleFrom(
@@ -234,7 +252,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text('Belum punya akun?'),
                       TextButton(
-                        onPressed: () => context.push(AppRoutes.daftarAkun),
+                        onPressed: _loading
+                            ? null
+                            : widget.onDaftar ??
+                                () => _info('Halaman Daftar belum terhubung.'),
                         child: const Text('Daftar'),
                       ),
                     ],
