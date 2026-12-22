@@ -100,13 +100,22 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _masukGoogle() => _jalankan(
-    () => authService.masukDenganGoogle(),
-    setelahSukses: () {
+  Future<void> _masukGoogle() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final user = await authService.masukDenganGoogle();
+      if (!mounted) return;
+      // null = user menutup jendela pilih akun: berhenti diam-diam, bukan error.
+      if (user == null) return;
       widget.onLoginBerhasil?.call();
-      if (mounted) context.go(AppRoutes.home);
-    },
-  );
+      context.go(AppRoutes.home);
+    } on AuthException catch (e) {
+      _info(e.pesan);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

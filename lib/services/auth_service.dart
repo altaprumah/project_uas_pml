@@ -59,5 +59,12 @@ abstract class AuthService extends ChangeNotifier {
 
   Future<void> resetPassword(String email);
 
-  Future<AuthUser> masukDenganGoogle();
+  /// Login dengan akun Google.
+  ///
+  /// Mengembalikan `null` kalau user menutup jendela pilih akun (dibatalkan),
+  /// jadi bukan error. Bukan abstract supaya implementasi lain (mis.
+  /// LocalAuthService) tidak wajib mendukung Google.
+  Future<AuthUser?> masukDenganGoogle() async {
+    throw const AuthException('Login Google belum didukung di layanan ini.');
+  }
 }

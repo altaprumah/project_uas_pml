@@ -134,11 +134,21 @@ class FirebaseAuthService extends AuthService {
   }
 
   @override
-  Future<AuthUser> masukDenganGoogle() async {
+  Future<AuthUser?> masukDenganGoogle() async {
     await siap();
     if (!_pakaiFirebase) return _lokal.masukDenganGoogle();
-    // Belum ada paket google_sign_in / konfigurasi OAuth di repo.
-    throw const AuthException('Masuk dengan Google belum tersedia.');
+
+    try {
+      final cred = await fb.AuthService.instance.masukDenganGoogle();
+      // null = user menutup jendela pilih akun -> dianggap batal, bukan error.
+      if (cred == null) return null;
+      return _setUser(_dariUser(cred.user));
+    } on fa.FirebaseAuthException catch (e) {
+      throw AuthException(fb.AuthService.pesanError(e));
+    } catch (e) {
+      // PlatformException dari google_sign_in (mis. SHA-1 belum terdaftar).
+      throw AuthException(fb.AuthService.pesanError(e));
+    }
   }
 
   void _salinDariLokal() {

@@ -148,7 +148,7 @@ class LocalAuthService extends AuthService {
   }
 
   @override
-  Future<AuthUser> masukDenganGoogle() async {
+  Future<AuthUser?> masukDenganGoogle() async {
     throw const AuthException(
       'Masuk dengan Google butuh backend Firebase yang belum aktif.',
     );
