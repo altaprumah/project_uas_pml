@@ -1,5 +1,6 @@
 // OWNER: Dimas
 import '../../models/bill.dart';
+import 'firestore_bill_remote_datasource.dart';
 
 /// Kontrak Firestore (acuan tim Firebase):
 /// Koleksi: `bills/{billId}`
@@ -39,6 +40,5 @@ class BillRemoteDataSourceUnavailable implements BillRemoteDataSource {
 
 /// Satu titik pemilihan implementasi remote.
 BillRemoteDataSource createBillRemoteDataSource() {
-  // TODO(firebase): ganti ke FirestoreBillRemoteDataSource setelah PR Firebase masuk.
-  return const BillRemoteDataSourceUnavailable();
+  return const FirestoreBillRemoteDataSource();
 }
