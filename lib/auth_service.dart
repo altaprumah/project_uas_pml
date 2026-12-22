@@ -1,13 +1,15 @@
 // OWNER: Alvin
-// Layanan autentikasi Firebase (Email & Password).
+// Layanan autentikasi Firebase (Email & Password + Google Sign-In).
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   AuthService._();
   static final AuthService instance = AuthService._();
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
 
   /// User yang sedang login saat ini (null jika belum login).
   User? get currentUser => _auth.currentUser;
@@ -24,6 +26,22 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
+  }
+
+  /// Masuk dengan akun Google.
+  Future<UserCredential?> masukDenganGoogle() async {
+    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+    if (googleUser == null) return null; // User membatalkan login
+
+    final GoogleSignInAuthentication googleAuth =
+        await googleUser.authentication;
+
+    final OAuthCredential credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+
+    return await _auth.signInWithCredential(credential);
   }
 
   /// Daftar akun baru dengan email & password.
@@ -45,8 +63,9 @@ class AuthService {
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
-  /// Keluar (logout).
+  /// Keluar (logout) dari Firebase dan Google.
   Future<void> keluar() async {
+    await _googleSignIn.signOut();
     await _auth.signOut();
   }
 
@@ -68,6 +87,8 @@ class AuthService {
           return 'Terlalu banyak percobaan. Coba lagi nanti.';
         case 'network-request-failed':
           return 'Tidak ada koneksi internet.';
+        case 'account-exists-with-different-credential':
+          return 'Email sudah terdaftar dengan metode login lain.';
         default:
           return e.message ?? 'Terjadi kesalahan autentikasi.';
       }
