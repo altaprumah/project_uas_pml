@@ -181,6 +181,23 @@ class ShareService {
     );
   }
 
-  // TODO(backend): aktifkan setelah endpoint share online tersedia
-  String? buildTautanPublik(String billId) => null;
+  /// Bangun tautan publik untuk bill dengan [billId].
+  /// Catatan: untuk sementara bisa menggunakan opsi deep link
+  /// `splitbill://bill/{id}` jika diperlukan sebelum web hosting aktif.
+  String? buildTautanPublik(String billId) =>
+      'https://splitbill-uas.web.app/bill/$billId';
+
+  /// Bagikan tautan publik sebuah bill melalui share sheet sistem (`share_plus`).
+  Future<void> bagikanTautanPublik(
+    String billId, {
+    String? judul,
+  }) async {
+    final tautan = buildTautanPublik(billId);
+    if (tautan == null || tautan.isEmpty) return;
+
+    final teks = (judul != null && judul.trim().isNotEmpty)
+        ? 'Lihat bill "$judul" di SplitBill:\n$tautan'
+        : tautan;
+    await bagikanTeks(teks, judul: judul);
+  }
 }
