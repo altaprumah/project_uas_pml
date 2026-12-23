@@ -22,6 +22,9 @@ abstract class BillRemoteDataSource {
 
   /// Upsert satu bill (termasuk tombstone deleted: true).
   Future<void> upsert(Bill bill);
+
+  /// Ambil satu bill publik berdasarkan billId (harus jalan tanpa login).
+  Future<Bill?> ambilPublik(String billId);
 }
 
 class BillRemoteDataSourceUnavailable implements BillRemoteDataSource {
@@ -34,6 +37,11 @@ class BillRemoteDataSourceUnavailable implements BillRemoteDataSource {
 
   @override
   Future<void> upsert(Bill bill) {
+    throw StateError('Backend Firebase belum tersedia');
+  }
+
+  @override
+  Future<Bill?> ambilPublik(String billId) {
     throw StateError('Backend Firebase belum tersedia');
   }
 }
