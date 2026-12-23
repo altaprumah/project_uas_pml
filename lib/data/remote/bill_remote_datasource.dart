@@ -15,7 +15,7 @@ import 'firestore_bill_remote_datasource.dart';
 /// - `deleted`: bool (tombstone untuk propagasi hapus)
 /// - `updatedAt`: Timestamp server
 ///
-/// Jika bentuk dokumen Firebase berbeda, laporkan â€” jangan diam-diam menyesuaikan.
+/// Jika bentuk dokumen Firebase berbeda, laporkan — jangan diam-diam menyesuaikan.
 abstract class BillRemoteDataSource {
   /// Ambil bill milik uid yang updatedAt-nya > since (null = semua).
   Future<List<Bill>> pull({required String uid, DateTime? since});
