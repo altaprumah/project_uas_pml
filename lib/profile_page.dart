@@ -335,6 +335,31 @@ class _ProfilePageState extends State<ProfilePage> {
 
               const Spacer(),
 
+              // 3b. Tombol menuju halaman Bantuan
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: TextButton.icon(
+                  onPressed: () => context.push(AppRoutes.bantuan),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF1E3A2F),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.help_outline, size: 19),
+                  label: const Text(
+                    'Bantuan',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 8),
+
               // 4. Tombol Keluar di Bagian Paling Bawah
               SizedBox(
                 width: double.infinity,

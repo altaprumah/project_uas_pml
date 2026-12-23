@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../router/app_router.dart';
+import '../services/auth.dart';
 import '../theme/app_colors.dart';
 
 /// Splash screen: tampil sekitar 2,5 detik sebelum masuk ke halaman utama.
@@ -26,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     // Setelah durasi habis, pindah ke halaman utama.
-    _timer = Timer(_splashDuration, _goToHome);
+    _timer = Timer(_splashDuration, () => unawaited(_goToHome()));
   }
 
   @override
@@ -38,7 +39,18 @@ class _SplashScreenState extends State<SplashScreen> {
 
   /// Setelah splash selesai, pindah ke Home. Kalau user belum login,
   /// guard di app_router.dart yang akan mengarahkan ke halaman login.
-  void _goToHome() {
+  ///
+  /// Sesi login dipulihkan lebih dulu (`authService.siap()`) supaya user yang
+  /// sudah pernah login tidak terlempar ke halaman login saat app dibuka ulang.
+  Future<void> _goToHome() async {
+    if (!mounted) return;
+    try {
+      // Dibatasi waktunya: kalau inisialisasi Firebase menggantung (mis. sinyal
+      // buruk), splash tetap lanjut daripada tertahan selamanya di sini.
+      await authService.siap().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('Gagal memulihkan sesi login: $e');
+    }
     if (!mounted) return;
     context.go(AppRoutes.home);
   }

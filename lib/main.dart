@@ -1,13 +1,53 @@
 ﻿import 'package:flutter/material.dart';
 
+import 'data/bill_repository.dart';
 import 'router/app_router.dart';
+import 'services/auth.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Sinkron sekali saat app dibuka.
+    _autoSync();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Kembali dari background (mis. baru dapat sinyal) -> coba sinkron lagi.
+    if (state == AppLifecycleState.resumed) _autoSync();
+  }
+
+  /// Sinkron otomatis hanya jika belum ada perubahan yang sedang menunggu.
+  /// Aman dipanggil kapan pun: gagal (offline) tidak pernah melempar ke UI.
+  Future<void> _autoSync() async {
+    try {
+      final repo = BillRepository.instance;
+      repo.setOwnerUid(authService.currentUser?.uid);
+      if (!await repo.getAutoSync()) return;
+      await repo.syncNow();
+    } catch (e) {
+      debugPrint('Auto-sync dilewati: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

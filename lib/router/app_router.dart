@@ -14,8 +14,11 @@ import '../login_screen.dart';
 import '../models/bill.dart';
 import '../pembagian_page.dart';
 import '../profile_page.dart';
+import '../screens/bantuan_screen.dart';
+import '../screens/bill_publik_screen.dart';
 import '../screens/detail_bill_screen.dart';
 import '../screens/home_populated_screen.dart';
+import '../screens/splash_screen.dart';
 import '../services/auth.dart';
 
 /// Path route terpusat. Pakai konstanta ini, jangan hardcode string.
@@ -32,25 +35,63 @@ class AppRoutes {
   /// Pembagian bill -> /bill/:id/pembagian
   static const String billPembagian = '/bill/:id/pembagian';
   static String billPembagianOf(String id) => '/bill/$id/pembagian';
+
+  /// Splash screen (halaman pertama saat app dibuka).
+  static const String splash = '/splash';
+
+  /// Bantuan / cara pakai (boleh diakses setelah login).
+  static const String bantuan = '/bantuan';
+
+  /// Tampilan bill publik read-only (boleh diakses TANPA login).
+  static const String billPublik = '/bill/publik/:id';
+  static String billPublikOf(String id) => '/bill/publik/$id';
 }
 
 /// Route yang boleh diakses tanpa login.
-const Set<String> _routePublik = {AppRoutes.login, AppRoutes.daftarAkun};
+const Set<String> _routePublik = {
+  AppRoutes.login,
+  AppRoutes.daftarAkun,
+  AppRoutes.billPublik,
+};
+
+/// Splash dilewati guard di kedua arah: saat belum login (splash sendiri yang
+/// mengarahkan ke login) maupun saat sudah login (splash ke home).
+const String _routeSplash = AppRoutes.splash;
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.login,
+  initialLocation: AppRoutes.splash,
   // Re-evaluasi redirect setiap status login berubah (masuk / keluar).
   refreshListenable: authService,
   redirect: (context, state) {
     final sudahMasuk = authService.sudahMasuk;
     // Sambungkan identitas login ke repository: bill disimpan atas nama uid ini.
     BillRepository.instance.setOwnerUid(authService.currentUser?.uid);
-    final diRoutePublik = _routePublik.contains(state.matchedLocation);
+
+    // fullPath berisi POLA route (mis. '/bill/publik/:id'), sedangkan
+    // matchedLocation berisi URL nyata ('/bill/publik/abc123'). Pencocokan
+    // daftar route publik harus pakai pola.
+    final lokasi = state.fullPath ?? state.matchedLocation;
+    if (lokasi == _routeSplash) return null;
+
+    final diRoutePublik = _routePublik.contains(lokasi);
     if (!sudahMasuk && !diRoutePublik) return AppRoutes.login;
     if (sudahMasuk && diRoutePublik) return AppRoutes.home;
     return null;
   },
   routes: [
+    GoRoute(
+      path: AppRoutes.splash,
+      builder: (context, state) => const SplashScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.bantuan,
+      builder: (context, state) => const BantuanScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.billPublik,
+      builder: (context, state) =>
+          BillPublikScreen(billId: state.pathParameters['id'] ?? ''),
+    ),
     GoRoute(
       path: AppRoutes.login,
       builder: (context, state) => LoginScreen(
