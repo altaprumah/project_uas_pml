@@ -53,6 +53,7 @@ class FirestoreBillRemoteDataSource implements BillRemoteDataSource {
   }
 
   /// Ambil satu bill publik berdasarkan [billId] (harus jalan tanpa login).
+  @override
   Future<Bill?> ambilPublik(String billId) async {
     final doc = await _bills
         .doc(billId)
