@@ -35,6 +35,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
   String _billTitle = 'Bill Baru';
   String _dateLabel = 'Hari ini';
   bool _isPublic = false;
+  bool _isUpdatingPublic = false;
   String? _ownerUid;
   bool _isOffline = !BillRepository.instance.isOnline.value;
 
@@ -113,24 +114,95 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
     await _shareService.bagikanTeks(teks, judul: _billTitle);
   }
 
-  /// Salin teks undangan (ringkasan bill saat ini) ke clipboard.
-  /// Tautan publik belum ada sampai backend share online tersedia.
+  /// Salin teks undangan (ringkasan bill saat ini beserta tautan publik jika tersedia).
   Future<void> _undangTeman() async {
     final hasil = _shareService.hitungPembagian(
       peserta: _participants,
       pengeluaran: _expenses,
     );
+    final rawTautan = _shareService.buildTautanPublik(_effectiveBillId);
+    final tautan = (rawTautan != null && rawTautan.trim().isNotEmpty)
+        ? rawTautan.trim()
+        : null;
     final teks = _shareService.buildRingkasanTeks(
       judulBill: _billTitle,
       total: _totalAmount,
       jumlahPengeluaran: _expenses.length,
       saldoList: hasil.saldo,
       transferList: hasil.transfer,
-      tautan: null,
+      tautan: tautan,
     );
     await _shareService.salinKeClipboard(teks);
     if (!mounted) return;
-    _showSnackBar('Ringkasan bill disalin untuk diundang. Tautan publik belum tersedia.');
+    if (tautan == null) {
+      _showSnackBar(
+        'Ringkasan bill disalin tanpa tautan karena tautan publik belum tersedia.',
+      );
+    } else if (!_isPublic) {
+      _showSnackBar(
+        'Teks undangan beserta tautan disalin. Aktifkan Publikasikan agar teman bisa membuka tautan.',
+      );
+    } else {
+      _showSnackBar('Teks undangan beserta tautan publik disalin.');
+    }
+  }
+
+  Future<void> _showEditTitleDialog() async {
+    final newTitle = await showDialog<String>(
+      context: context,
+      builder: (context) => _EditJudulBillDialog(initialTitle: _billTitle),
+    );
+
+    if (newTitle == null || newTitle.isEmpty || newTitle == _billTitle) return;
+    setState(() {
+      _billTitle = newTitle;
+    });
+    await _persistBill();
+  }
+
+  Future<void> _togglePublic(bool value) async {
+    if (_isUpdatingPublic) return;
+    setState(() => _isUpdatingPublic = true);
+
+    try {
+      await _persistBill();
+      await _repo.setPublic(_effectiveBillId, value);
+      if (!mounted) return;
+      setState(() => _isPublic = value);
+
+      if (value) {
+        final rawTautan = _shareService.buildTautanPublik(_effectiveBillId);
+        final tautan = (rawTautan != null && rawTautan.trim().isNotEmpty)
+            ? rawTautan.trim()
+            : null;
+        if (tautan == null) {
+          _showSnackBar(
+            'Bill dipublikasikan, namun tautan publik belum tersedia.',
+          );
+          return;
+        }
+        try {
+          await _shareService.bagikanTautanPublik(
+            _effectiveBillId,
+            judul: _billTitle,
+          );
+        } catch (_) {
+          if (!mounted) return;
+          _showSnackBar(
+            'Bill dipublikasikan, namun gagal membuka lembar berbagi.',
+          );
+        }
+      } else {
+        _showSnackBar('Bill tidak lagi dipublikasikan.');
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar('Gagal memperbarui status publikasi bill. Coba lagi.');
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingPublic = false);
+      }
+    }
   }
 
   void _showSnackBar(String message) {
@@ -370,15 +442,81 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
         tooltip: 'Kembali',
       ),
       titleSpacing: 4,
-      title: Text(
-        _billTitle,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
+      title: Tooltip(
+        message: 'Edit judul bill',
+        child: InkWell(
+          onTap: _showEditTitleDialog,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    _billTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.edit_outlined,
+                  size: 16,
+                  color: Colors.white70,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
       actions: [
+        Tooltip(
+          message: 'Publikasikan bill',
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Publik',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+              if (_isUpdatingPublic)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                )
+              else
+                Transform.scale(
+                  scale: 0.78,
+                  child: Switch(
+                    value: _isPublic,
+                    onChanged: _togglePublic,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    activeThumbColor: _darkMintText,
+                    activeTrackColor: _mintSurface,
+                    inactiveThumbColor: Colors.white,
+                    inactiveTrackColor: Colors.white24,
+                  ),
+                ),
+            ],
+          ),
+        ),
         IconButton(
           onPressed: _bagikanBill,
           icon: const Icon(Icons.share_outlined, size: 22),
@@ -745,6 +883,79 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// Dialog edit judul bill. Controller dimiliki state dialog ini supaya aman
+// saat animasi tutup dialog masih berjalan.
+class _EditJudulBillDialog extends StatefulWidget {
+  const _EditJudulBillDialog({required this.initialTitle});
+
+  final String initialTitle;
+
+  @override
+  State<_EditJudulBillDialog> createState() => _EditJudulBillDialogState();
+}
+
+class _EditJudulBillDialogState extends State<_EditJudulBillDialog> {
+  late final TextEditingController _controller;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialTitle);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _simpan() {
+    final title = _controller.text.trim();
+    if (title.isEmpty) {
+      setState(() => _errorText = 'Judul bill tidak boleh kosong.');
+      return;
+    }
+    Navigator.of(context).pop(title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit Judul Bill'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          labelText: 'Judul bill',
+          errorText: _errorText,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (_) {
+          if (_errorText != null) {
+            setState(() => _errorText = null);
+          }
+        },
+        onSubmitted: (_) => _simpan(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF2E7D5B),
+          ),
+          onPressed: _simpan,
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }

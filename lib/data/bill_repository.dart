@@ -1,4 +1,6 @@
 // OWNER: Dimas
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/bill.dart';
@@ -68,6 +70,22 @@ class BillRepository {
   Future<void> deleteBill(String id, {DateTime? deletedAt}) async {
     await _local.deleteBill(id, deletedAt: deletedAt);
     revision.value++;
+  }
+
+  /// Ubah status publikasi bill secara lokal dan picu auto-sync jika aktif.
+  Future<void> setPublic(String billId, bool value) async {
+    final bill = await _local.getBill(billId);
+    if (bill == null) return;
+    final updated = bill.copyWith(
+      isPublic: value,
+      updatedAt: DateTime.now(),
+      syncStatus: Bill.syncPendingUpsert,
+    );
+    await _local.upsertBill(updated);
+    revision.value++;
+    if (await getAutoSync()) {
+      unawaited(syncNow());
+    }
   }
 
   Future<DateTime?> lastSyncedAt() async {
