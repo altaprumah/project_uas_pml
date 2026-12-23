@@ -19,24 +19,50 @@ class FirestoreBillRemoteDataSource implements BillRemoteDataSource {
   CollectionReference<Map<String, dynamic>> get _bills =>
       FirebaseFirestore.instance.collection('bills');
 
-  /// Ambil bill milik [uid] yang updatedAt-nya lebih baru dari [since].
+  /// Ambil bill milik [uid] + bill publik yang updatedAt-nya lebih baru dari [since].
   /// Bill bertanda `deleted: true` ikut diambil supaya hapus bisa dipropagasi.
   @override
   Future<List<Bill>> pull({required String uid, DateTime? since}) async {
-    // Query hanya memakai satu filter (ownerUid) supaya tidak perlu membuat
-    // composite index di Firebase Console. Filter `since` dilakukan di sini.
-    final snapshot = await _bills
+    final hasilMap = <String, Bill>{};
+
+    // Query 1: bill milik sendiri
+    final snapMilik = await _bills
         .where('ownerUid', isEqualTo: uid)
         .get(const GetOptions(source: Source.server))
         .timeout(_batasWaktu);
 
-    final hasil = <Bill>[];
-    for (final doc in snapshot.docs) {
+    for (final doc in snapMilik.docs) {
       final bill = _dariDokumen(doc);
       if (since != null && !bill.updatedAt.isAfter(since)) continue;
-      hasil.add(bill);
+      hasilMap[bill.id] = bill;
     }
-    return hasil;
+
+    // Query 2: bill publik
+    final snapPublik = await _bills
+        .where('isPublic', isEqualTo: true)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_batasWaktu);
+
+    for (final doc in snapPublik.docs) {
+      final bill = _dariDokumen(doc);
+      if (since != null && !bill.updatedAt.isAfter(since)) continue;
+      hasilMap[bill.id] = bill;
+    }
+
+    return hasilMap.values.toList();
+  }
+
+  /// Ambil satu bill publik berdasarkan [billId] (harus jalan tanpa login).
+  Future<Bill?> ambilPublik(String billId) async {
+    final doc = await _bills
+        .doc(billId)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_batasWaktu);
+
+    if (!doc.exists || doc.data() == null) return null;
+    final bill = _dariDokumen(doc);
+    if (!bill.isPublic || bill.deleted) return null;
+    return bill;
   }
 
   /// Simpan satu bill (termasuk tombstone `deleted: true`).
@@ -59,8 +85,8 @@ class FirestoreBillRemoteDataSource implements BillRemoteDataSource {
   }
 
   /// Ubah dokumen Firestore menjadi Bill.
-  Bill _dariDokumen(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final data = Map<String, dynamic>.from(doc.data());
+  Bill _dariDokumen(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = Map<String, dynamic>.from(doc.data()!);
 
     data['id'] = (data['id'] as String?) ?? doc.id;
 

@@ -14,11 +14,51 @@
       },
       "oauth_client": [
         {
+          "client_id": "174156084763-04ml5sor780pfvt585jiur25qtjaq8te.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "65671fd532440f2a5f3b65196cf029d56436fa2c"
+          }
+        },
+        {
+          "client_id": "174156084763-6n1qrjhv002p2ia4m2prov2ji4vstgd9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "cba99054ca603dc7680f27a4a3eb199c033a869d"
+          }
+        },
+        {
+          "client_id": "174156084763-belka2668dhimenr7a6odhet3mkha0sn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "55ee479a94fdce53d7bd03f07063de7860a4d15f"
+          }
+        },
+        {
+          "client_id": "174156084763-ill1m4i85ha1ac97ae4g778pe1u1l3l4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "6e11d4edacbf09bd300c8b0eea6482a6717db8e8"
+          }
+        },
+        {
           "client_id": "174156084763-l87bibfr3j99oealonro6otdqi1kbs7j.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.splitbill",
             "certificate_hash": "d124e0ab81935890e8ba864c3a11dc0112aa5f75"
+          }
+        },
+        {
+          "client_id": "174156084763-m80q4e9ab92068i6vomce18l3ingb1db.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.splitbill",
+            "certificate_hash": "69dab26d043cdd91d32d56da71a7dbd86f4d3fce"
           }
         },
         {
