@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+
+import 'package:flutter/material.dart';
 
 import 'data/bill_repository.dart';
 import 'router/app_router.dart';
@@ -20,6 +22,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Inisialisasi layanan auth/Firebase sejak awal. Wajib: app bisa dibuka
+    // langsung ke halaman bill publik lewat deep link tanpa melewati splash
+    // atau login, sehingga `Firebase.initializeApp` tidak akan pernah
+    // dijalankan kalau hanya mengandalkan kedua layar itu.
+    unawaited(authService.siap());
     // Sinkron sekali saat app dibuka.
     _autoSync();
   }
