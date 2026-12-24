@@ -1,4 +1,5 @@
 // ============================================================================
+// OWNER: Althaf
 // Titik sambung tunggal layanan autentikasi.
 //
 // UI dan router hanya memakai variabel `authService` ini (tipe: AuthService).

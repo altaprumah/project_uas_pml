@@ -1,3 +1,8 @@
+// ============================================================================
+// OWNER: Widya
+// Palet warna yang dipakai konsisten di seluruh aplikasi SplitBill.
+// ============================================================================
+
 import 'package:flutter/material.dart';
 
 /// Palet warna yang dipakai konsisten di seluruh aplikasi SplitBill.

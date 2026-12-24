@@ -1,4 +1,10 @@
-﻿import 'dart:async';
+// ============================================================================
+// OWNER: Althaf (bagian Home sempat disesuaikan Andre)
+// Titik masuk aplikasi: MaterialApp.router + sinkron otomatis saat app dibuka
+// dan saat kembali dari background.
+// ============================================================================
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
