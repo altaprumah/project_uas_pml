@@ -1,6 +1,7 @@
 // OWNER: Dimas
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/bill.dart';
@@ -65,11 +66,17 @@ class BillRepository {
     );
     await _local.upsertBill(toSave);
     revision.value++;
+    if (await getAutoSync()) {
+      unawaited(syncNow());
+    }
   }
 
   Future<void> deleteBill(String id, {DateTime? deletedAt}) async {
     await _local.deleteBill(id, deletedAt: deletedAt);
     revision.value++;
+    if (await getAutoSync()) {
+      unawaited(syncNow());
+    }
   }
 
   /// Ubah status publikasi bill secara lokal dan picu auto-sync jika aktif.
@@ -111,7 +118,6 @@ class BillRepository {
   }
 
   Future<void> setWifiOnly(bool value) {
-    // TODO: terapkan pengecekan tipe jaringan setelah connectivity_plus diizinkan.
     return _local.setSetting(settingWifiOnly, value ? 'true' : 'false');
   }
 
@@ -120,6 +126,16 @@ class BillRepository {
   // Keterbatasan: LWW (last-write-wins berdasarkan updatedAt), belum ada merge per-field.
   Future<SyncResult> syncNow() async {
     try {
+      if (await getWifiOnly()) {
+        final results = await Connectivity().checkConnectivity();
+        if (!results.contains(ConnectivityResult.wifi)) {
+          return const SyncResult(
+            ok: false,
+            message: 'Menunggu koneksi Wi-Fi',
+          );
+        }
+      }
+
       final pending = await _local.pendingChanges();
       final uid = _ownerUid;
 

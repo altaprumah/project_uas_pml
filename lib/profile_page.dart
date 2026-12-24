@@ -285,7 +285,6 @@ class _ProfilePageState extends State<ProfilePage> {
                             setState(() {
                               _hanyaLewatWifi = val;
                             });
-                            // TODO: cek tipe koneksi saat connectivity_plus diizinkan.
                             _repo.setWifiOnly(val);
                           },
                         ),
