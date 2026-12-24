@@ -162,7 +162,10 @@ class ShareService {
     if (tautan != null && tautan.isNotEmpty) {
       buffer.writeln();
       buffer.writeln();
-      buffer.write('Tautan: $tautan');
+      buffer.writeln(
+        'Buka tautan ini di aplikasi SplitBill (pastikan aplikasi sudah terpasang di HP-mu):',
+      );
+      buffer.write(tautan);
     }
 
     return buffer.toString();
@@ -182,10 +185,10 @@ class ShareService {
   }
 
   /// Bangun tautan publik untuk bill dengan [billId].
-  /// Catatan: untuk sementara bisa menggunakan opsi deep link
-  /// `splitbill://bill/{id}` jika diperlukan sebelum web hosting aktif.
+  /// Memakai custom scheme `splitbill://app/...` agar path-nya cocok dengan
+  /// route `/bill/publik/:id` di `app_router.dart`.
   String? buildTautanPublik(String billId) =>
-      'https://splitbill-uas.web.app/bill/$billId';
+      'splitbill://app/bill/publik/$billId';
 
   /// Bagikan tautan publik sebuah bill melalui share sheet sistem (`share_plus`).
   Future<void> bagikanTautanPublik(
