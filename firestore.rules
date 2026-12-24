@@ -1,0 +1,30 @@
+// OWNER: Alvin
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /bills/{billId} {
+      // Boleh dibaca jika bill publik atau milik user sendiri
+      allow read: if resource.data.isPublic == true
+                  || (request.auth != null && request.auth.uid == resource.data.ownerUid);
+
+      // Hanya owner yang bisa membuat bill baru
+      allow create: if request.auth != null
+                    && request.auth.uid == request.resource.data.ownerUid;
+
+      // Hanya owner yang bisa update, dan ownerUid tidak boleh diubah
+      allow update: if request.auth != null
+                    && request.auth.uid == resource.data.ownerUid
+                    && request.resource.data.ownerUid == resource.data.ownerUid;
+
+      // Hanya owner yang bisa menghapus
+      allow delete: if request.auth != null
+                    && request.auth.uid == resource.data.ownerUid;
+    }
+
+    // Default deny untuk semua collection/path lain
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
