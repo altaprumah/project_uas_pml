@@ -1,6 +1,7 @@
 // OWNER: Andre
 import 'package:flutter/material.dart';
 import '../models/bill_summary.dart';
+import '../widgets/empty_state.dart';
 
 class HomePopulatedScreen extends StatefulWidget {
   final List<BillSummary> bills;
@@ -104,19 +105,25 @@ class _HomePopulatedScreenState extends State<HomePopulatedScreen> {
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              itemCount: widget.bills.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final bill = widget.bills[index];
-                return _BillListCard(
-                  bill: bill,
-                  onTap: () => widget.onBillTap(bill),
-                  onDelete: () => widget.onDeleteBill(bill),
-                );
-              },
-            ),
+            child: widget.bills.isEmpty
+                ? const EmptyState(
+                    ikon: Icons.receipt_long_outlined,
+                    judul: 'Belum ada bill',
+                    pesan: 'Tekan tombol Bill Baru untuk mulai mencatat pengeluaran.',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    itemCount: widget.bills.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final bill = widget.bills[index];
+                      return _BillListCard(
+                        bill: bill,
+                        onTap: () => widget.onBillTap(bill),
+                        onDelete: () => widget.onDeleteBill(bill),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
