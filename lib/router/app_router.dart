@@ -47,12 +47,13 @@ class AppRoutes {
   static String billPublikOf(String id) => '/bill/publik/$id';
 }
 
-/// Route yang boleh diakses tanpa login.
-const Set<String> _routePublik = {
-  AppRoutes.login,
-  AppRoutes.daftarAkun,
-  AppRoutes.billPublik,
-};
+/// Halaman khusus tamu: kalau sudah login, dilempar ke home.
+const Set<String> _routeTamu = {AppRoutes.login, AppRoutes.daftarAkun};
+
+/// Route yang boleh diakses tanpa login (termasuk halaman bill publik).
+/// Halaman bill publik TIDAK boleh melempar user yang sudah login ke home,
+/// karena tautan share memang dibuka oleh user yang sedang login sekalipun.
+const Set<String> _routePublik = {..._routeTamu, AppRoutes.billPublik};
 
 /// Splash dilewati guard di kedua arah: saat belum login (splash sendiri yang
 /// mengarahkan ke login) maupun saat sudah login (splash ke home).
@@ -75,7 +76,8 @@ final GoRouter appRouter = GoRouter(
 
     final diRoutePublik = _routePublik.contains(lokasi);
     if (!sudahMasuk && !diRoutePublik) return AppRoutes.login;
-    if (sudahMasuk && diRoutePublik) return AppRoutes.home;
+    // Hanya halaman tamu (login/daftar) yang mengusir user yang sudah login.
+    if (sudahMasuk && _routeTamu.contains(lokasi)) return AppRoutes.home;
     return null;
   },
   routes: [
