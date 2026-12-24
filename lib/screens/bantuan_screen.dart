@@ -34,6 +34,18 @@ class BantuanScreen extends StatelessWidget {
               ),
               SizedBox(height: 12),
               Text('6. Bagikan bill ke teman lewat tombol berbagi'),
+              SizedBox(height: 12),
+              Text(
+                '7. Nyalakan Publikasikan di Detail Bill, lalu bagikan '
+                'tautannya. Temanmu membuka tautan itu lewat aplikasi '
+                'SplitBill.',
+              ),
+              SizedBox(height: 12),
+              Text(
+                '8. Di halaman Profil kamu bisa mengatur Sinkron otomatis dan '
+                'menekan Sinkronkan sekarang; data bill tetap tersimpan di HP '
+                'walau sedang offline.',
+              ),
             ],
           ),
         ),
