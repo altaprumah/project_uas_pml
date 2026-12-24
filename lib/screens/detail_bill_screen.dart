@@ -7,6 +7,7 @@ import '../models/bill.dart';
 import '../models/bill_models.dart';
 import '../router/app_router.dart';
 import '../services/share_service.dart';
+import '../utils/tanggal_label.dart';
 
 class DetailBillScreen extends StatefulWidget {
   final String billId;
@@ -33,7 +34,7 @@ class _DetailBillScreenState extends State<DetailBillScreen> {
 
   late String _effectiveBillId;
   String _billTitle = 'Bill Baru';
-  String _dateLabel = 'Hari ini';
+  String _dateLabel = labelTanggal(DateTime.now());
   bool _isPublic = false;
   bool _isUpdatingPublic = false;
   String? _ownerUid;
